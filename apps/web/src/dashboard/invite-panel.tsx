@@ -12,7 +12,7 @@ export function InvitePanel({ deal }: { deal: Deal }) {
   const { mode, run, pending, setRole, playing } = useSession();
   const { copied, copy } = useCopy();
   const { secret } = readNotes(mode, deal.id);
-  const path = secret ? invitePath(deal.id, secret) : null;
+  const path = secret ? invitePath(deal.id, secret, mode) : null;
 
   return (
     <div>

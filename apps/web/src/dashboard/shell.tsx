@@ -18,6 +18,7 @@ import {
 import { toUsdc } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Button } from "@/components/button";
 import { Wordmark } from "@/components/mark";
@@ -45,8 +46,9 @@ const MODES: { id: Mode; label: string; icon: Icon; tip: string }[] = [
 const slide = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { mode, gateway, playing } = useSession();
-  const waiting = mode === "chain" && !gateway;
+  const { gateway, playing, watching, askingForWallet } = useSession();
+  const readableByAnyone = /^\/app\/(deal|join)\//.test(usePathname());
+  const waiting = watching && (askingForWallet || !readableByAnyone);
   return (
     <div className="min-h-svh overflow-x-clip bg-ink text-bone">
       <header className="sticky top-0 z-30 bg-ink/85 backdrop-blur-xl">
@@ -100,7 +102,14 @@ function ModeSwitch() {
 }
 
 function Purse() {
-  const { gateway, mode, run, pending, disconnect, playing } = useSession();
+  const { gateway, mode, run, pending, disconnect, playing, watching, askForWallet } = useSession();
+  if (watching) {
+    return (
+      <Button look="quiet" icon={Wallet} onClick={askForWallet} tip="You’re looking as a stranger. Connect to take part">
+        Connect
+      </Button>
+    );
+  }
   if (!gateway) return null;
   return (
     <span className="flex h-11 items-center gap-1 rounded-full bg-bone/10 pr-1 pl-4 font-[640]">

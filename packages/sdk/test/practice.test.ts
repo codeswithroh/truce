@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  casePath,
+  invitePath,
+  pointsToTestnet,
   drawWeight,
   emptyPracticeState,
   openBrief,
@@ -177,6 +180,19 @@ describe("practice mode", () => {
         await as("arbiter").rule(dealId, 37);
       }
       await expectPayout(dealId, beforeRuling);
+    }
+  });
+});
+
+describe("deal links", () => {
+  const secret = `0x${"ab".repeat(32)}` as const;
+  const parse = (path: string) => new URL(path, "https://truce.test");
+
+  it("tells a fresh browser which network the deal is on", () => {
+    for (const makePath of [invitePath, casePath]) {
+      expect(pointsToTestnet(parse(makePath(4, secret)).search)).toBe(true);
+      expect(pointsToTestnet(parse(makePath(4, secret, "practice")).search)).toBe(false);
+      expect(parseInviteHash(parse(makePath(4, secret)).hash)).toBe(secret);
     }
   });
 });

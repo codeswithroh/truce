@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowUpRight, Binoculars, LockKey } from "@phosphor-icons/react";
-import { DEPLOYMENT, explorerLink, isClosed, isDisputed, parseInviteHash, type Deal, type Ending, type Role } from "@truce/sdk";
+import { DEPLOYMENT, explorerLink, isClosed, isDisputed, networkQuery, parseInviteHash, type Deal, type Ending, type Role } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -33,15 +33,17 @@ const isParty = (role: Role) => role === "client" || role === "freelancer";
 export function DealPage({ dealId }: { dealId: number }) {
   const { deal, role, error } = useDeal(dealId);
   const now = useClock();
-  const { mode } = useSession();
+  const { mode, booted } = useSession();
+  const [keyed, setKeyed] = useState(false);
   useEffect(() => {
+    if (!booted) return;
     const secret = parseInviteHash(window.location.hash);
-    if (!secret) return;
-    writeNotes(mode, dealId, { secret });
-    window.history.replaceState(null, "", window.location.pathname);
-  }, [mode, dealId]);
+    if (secret) writeNotes(mode, dealId, { secret });
+    window.history.replaceState(null, "", `${window.location.pathname}${networkQuery(mode)}`);
+    setKeyed(true);
+  }, [booted, mode, dealId]);
   if (error) return <p className="display pt-[16vh] text-center text-4xl">{error}</p>;
-  return deal ? <DealRoom deal={deal} role={role} now={now} /> : <RoomSkeleton />;
+  return deal && keyed ? <DealRoom deal={deal} role={role} now={now} /> : <RoomSkeleton />;
 }
 
 function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) {

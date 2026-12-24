@@ -1,6 +1,6 @@
 import { bytesToHex, hexToBytes, keccak256, type Address, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { Brief } from "./types";
+import type { Brief, TruceGateway } from "./types";
 
 const IV_BYTES = 12;
 
@@ -56,9 +56,19 @@ export const sealBrief = (brief: Brief, secret: Hex): Promise<Hex> => sealText(J
 export const openBrief = async (sealed: Hex, secret: Hex): Promise<Brief> =>
   JSON.parse(await openText(sealed, secret)) as Brief;
 
-export const invitePath = (dealId: number, secret: Hex): string => `/app/join/${dealId}#${secret.slice(2)}`;
+type Mode = TruceGateway["mode"];
 
-export const casePath = (dealId: number, secret: Hex): string => `/app/deal/${dealId}#${secret.slice(2)}`;
+const TESTNET_QUERY = "net=testnet";
+
+export const networkQuery = (mode: Mode): string => (mode === "chain" ? `?${TESTNET_QUERY}` : "");
+
+export const pointsToTestnet = (search: string): boolean => search.replace(/^\?/, "").split("&").includes(TESTNET_QUERY);
+
+export const invitePath = (dealId: number, secret: Hex, mode: Mode = "chain"): string =>
+  `/app/join/${dealId}${networkQuery(mode)}#${secret.slice(2)}`;
+
+export const casePath = (dealId: number, secret: Hex, mode: Mode = "chain"): string =>
+  `/app/deal/${dealId}${networkQuery(mode)}#${secret.slice(2)}`;
 
 export function parseInviteHash(hash: string): Hex | null {
   const value = hash.replace(/^#/, "");

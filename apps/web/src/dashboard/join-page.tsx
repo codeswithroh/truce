@@ -86,7 +86,7 @@ export function JoinPage({ dealId }: { dealId: number }) {
             {brief.amount ? (
               <>
                 The client says <span className="text-2xl font-[680] text-bone">{formatUsdc(toUsdc(brief.amount))}</span> is in
-                escrow. Truce checks it when you join
+                escrow. Open the amount once you join and Truce compares the two
               </>
             ) : (
               <>

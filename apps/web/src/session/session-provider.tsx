@@ -1,6 +1,6 @@
 "use client";
 
-import type { Address, TruceGateway } from "@truce/sdk";
+import { pointsToTestnet, type Address, type TruceGateway } from "@truce/sdk";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createCrew, readCrew, type CrewKeys } from "./crew";
 import { explain } from "./errors";
@@ -17,6 +17,7 @@ export interface Notice {
 }
 
 interface Session {
+  booted: boolean;
   mode: Mode;
   setMode(mode: Mode): void;
   role: PracticeRole;
@@ -29,6 +30,9 @@ interface Session {
   assembleCrew(): void;
   enterCrew(): Promise<void>;
   playing: boolean;
+  watching: boolean;
+  askingForWallet: boolean;
+  askForWallet(): void;
   version: number;
   pending: string | null;
   run<Result>(label: string, work: (gateway: TruceGateway) => Promise<Result>, done?: string): Promise<Result | undefined>;
@@ -45,6 +49,9 @@ const CREW_SEAT = "crew";
 let noticeId = 0;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const [booted, setBooted] = useState(false);
+  const [stranger, setStranger] = useState<TruceGateway | null>(null);
+  const [askingForWallet, setAskingForWallet] = useState(false);
   const [mode, setModeState] = useState<Mode>("practice");
   const [role, setRoleState] = useState<PracticeRole>("client");
   const [practiceReady, setPracticeReady] = useState(false);
@@ -101,7 +108,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (pointsToTestnet(window.location.search)) save("mode", "chain");
     setModeState(load<Mode>("mode", "practice"));
+    setBooted(true);
     setRoleState(load<PracticeRole>("role", "client"));
     void ensurePractice().then(() => setPracticeReady(true));
     const last = load<string | null>("wallet", null);
@@ -118,23 +127,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [connect, enterCrew, refresh]);
 
+  const seated = crewGateways?.[role] ?? chainGateway;
+  const watching = mode === "chain" && !seated;
+
   useEffect(() => {
-    if (mode !== "chain" || !(chainGateway || crewGateways)) return;
+    if (seated) setAskingForWallet(false);
+  }, [seated]);
+
+  useEffect(() => {
+    if (!watching || stranger) return;
+    void import("@truce/sdk/web").then(({ createStrangerGateway }) => setStranger(createStrangerGateway()));
+  }, [watching, stranger]);
+
+  useEffect(() => {
+    if (mode !== "chain") return;
     const timer = window.setInterval(() => document.visibilityState === "visible" && refresh(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [mode, chainGateway, crewGateways, refresh]);
+  }, [mode, refresh]);
 
   const gateway = useMemo(
     () => {
-      if (mode === "chain") return crewGateways?.[role] ?? chainGateway;
+      if (mode === "chain") return seated ?? stranger;
       return practiceReady ? practiceGateway(role) : null;
     },
-    [mode, chainGateway, crewGateways, practiceReady, role],
+    [mode, seated, stranger, practiceReady, role],
   );
 
   const run = useCallback<Session["run"]>(
     async (label, work, done) => {
       if (!gateway) return undefined;
+      if (watching) {
+        setAskingForWallet(true);
+        return undefined;
+      }
       setPending(label);
       try {
         const result = await work(gateway);
@@ -148,14 +173,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPending(null);
       }
     },
-    [gateway, notify, refresh],
+    [gateway, watching, notify, refresh],
   );
 
   const session = useMemo<Session>(
     () => ({
+      booted,
       mode,
       setMode: (next) => {
         save("mode", next);
+        setAskingForWallet(false);
         setModeState(next);
       },
       role,
@@ -175,6 +202,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       assembleCrew: () => setCrew(createCrew()),
       enterCrew,
       playing: mode === "practice" || crewGateways !== null,
+      watching,
+      askingForWallet,
+      askForWallet: () => setAskingForWallet(true),
       version,
       pending,
       run,
@@ -190,7 +220,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       notices,
       dismiss,
     }),
-    [mode, role, gateway, wallets, connect, crew, enterCrew, crewGateways, version, pending, run, refresh, notify, notices, dismiss],
+    [booted, watching, askingForWallet, mode, role, gateway, wallets, connect, crew, enterCrew, crewGateways, version, pending, run, refresh, notify, notices, dismiss],
   );
 
   return <SessionContext value={session}>{children}</SessionContext>;

@@ -48,6 +48,8 @@ export const createLocalGateway = (privateKey: Hex) => {
   return gatewayFor(wallet, wallet.account.address);
 };
 
+export const createStrangerGateway = () => createLocalGateway(generatePrivateKey());
+
 export const readGas = (address: Address): Promise<bigint> => publicClient.getBalance({ address });
 
 export const sendGas = (privateKey: Hex, to: Address, value: bigint) => pay(localWallet(privateKey), to, value);
@@ -63,7 +65,7 @@ export interface BreakIn {
 }
 
 export const tryToOpenAsStranger = async (dealId: number): Promise<BreakIn> => {
-  const gateway = createLocalGateway(generatePrivateKey());
+  const gateway = createStrangerGateway();
   const opened = await gateway.readAmount(dealId, "pot").catch((error) => {
     if (error instanceof NotEntitledError) return null;
     throw error;

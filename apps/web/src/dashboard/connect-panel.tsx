@@ -3,7 +3,9 @@
 import { ArrowUpRight, Flask, UsersThree } from "@phosphor-icons/react";
 import { CrewPanel } from "./crew-panel";
 import { Button } from "@/components/button";
+import { SHOWCASE_PATH } from "@/lib/showcase";
 import { DitherSpheres } from "@/components/dither-spheres";
+import Link from "next/link";
 import { useSession } from "@/session/session-provider";
 
 export const FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
@@ -17,7 +19,8 @@ export function ConnectPanel() {
       <DitherSpheres pose={POSE} className="h-44" />
       <h1 className="display mt-6 text-5xl">Bring a wallet.</h1>
       <p className="mx-auto mt-4 max-w-md leading-snug text-bone/70">
-        Testnet deals use real encryption on BSC testnet with test money. Bring a browser wallet, or let Truce make three test wallets for you. Either way you need a little{" "}
+        Testnet deals use real encryption on BSC testnet with test money. Bring a browser wallet, or let Truce make three test wallets for you.
+        Either way you need a little{" "}
         <a href={FAUCET} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-bone underline underline-offset-3">
           test BNB <ArrowUpRight size={13} weight="bold" />
         </a>
@@ -43,6 +46,9 @@ export function ConnectPanel() {
           Practice without one
         </Button>
       </div>
+      <Link href={SHOWCASE_PATH} className="mt-7 inline-block text-bone/70 underline underline-offset-4 hover:text-bone">
+        Or look around a finished dispute on testnet
+      </Link>
     </section>
   );
 }

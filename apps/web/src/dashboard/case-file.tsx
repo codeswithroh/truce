@@ -50,7 +50,7 @@ export function CaseFile({ deal, role, now }: { deal: Deal; role: Role; now: num
             icon={copied ? Check : Gavel}
             tip="Copy a link that lets the arbiter read the job and these notes. It never shows the amount"
             tipSide="top"
-            onClick={() => copy(`${window.location.origin}${casePath(deal.id, secret)}`)}
+            onClick={() => copy(`${window.location.origin}${casePath(deal.id, secret, mode)}`)}
             className="h-9 !text-sm"
           >
             {copied ? "Copied" : "Arbiter link"}

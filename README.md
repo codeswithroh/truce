@@ -124,6 +124,7 @@ The contract runs on BSC testnet at [`0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3
 
 - **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,118.36. The arbiter's wallet asked to open the amount and was refused. [The front page](https://truce-escrow.vercel.app/#strangers) lets you try the same with a wallet made on the spot.
 - **Deal 2** was played in the browser by one person holding all three wallets. It went through three failed rounds, a case note and a ruling with a $25 fee in about three minutes.
+- **Deal 3** is [open to look around](https://truce-escrow.vercel.app/app/deal/3?net=testnet#7a4f88bcc9115c357d466bc42dfd4efae6a6e07a455f6e018f1e3496cbb68d4d), no wallet needed. It took two rounds. You can read the job and the notes, because that link carries the case key, and you still can't open the amount.
 - Sealing three limits took 10 to 11 seconds and opening a result about 12, measured from a script on testnet.
 - The comparison uses 5.76M of the 20M compute units Zama allows per transaction.
 
@@ -189,7 +190,7 @@ pnpm test
 pnpm typecheck
 ```
 
-32 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 11 SDK tests cover the settlement rules, the payout arithmetic and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
+32 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 12 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
 
 ## Path to mainnet
 
