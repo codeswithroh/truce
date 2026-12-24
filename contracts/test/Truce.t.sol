@@ -244,6 +244,21 @@ contract TruceTest is TruceFixture {
         truce.joinDeal(id, signature);
     }
 
+    function test_historyAndIndexesNeedNoIndexer() public {
+        uint256 id = _dispute(POT);
+        _seal(id, client, _limits(1, 1, 1));
+        Truce.Moment[] memory history = truce.getHistory(id);
+
+        assertEq(history.length, 5);
+        assertEq(uint8(history[0].status), uint8(Truce.Status.Open));
+        assertEq(history[4].actor, client);
+        assertEq(history[4].round, 1);
+        assertEq(truce.getBrief(id), bytes("sealed"));
+        assertEq(truce.dealsOf(client).length, 1);
+        assertEq(truce.dealsOf(freelancer)[0], id);
+        assertEq(truce.dealsOf(arbiter)[0], id);
+    }
+
     function test_onlyTheTokenCanOpenDeals() public {
         bytes memory data = abi.encode(_terms(), bytes("sealed"));
         vm.prank(stranger);

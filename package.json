@@ -1,0 +1,25 @@
+{
+  "name": "truce",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "sync-abi": "tsx scripts/sync-abi.ts",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @truce/web dev",
+    "deploy:testnet": "tsx scripts/deploy.ts",
+    "walkthrough": "tsx scripts/walkthrough.ts"
+  },
+  "dependencies": {
+    "@truce/sdk": "workspace:*",
+    "viem": "2.58.15"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0"
+  },
+  "type": "module"
+}

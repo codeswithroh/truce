@@ -57,6 +57,13 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         bytes32 deliveryHash;
     }
 
+    struct Moment {
+        address actor;
+        uint40 at;
+        Status status;
+        uint8 round;
+    }
+
     bytes32 private constant JOIN_TYPEHASH = keccak256("JoinDeal(uint256 dealId,address freelancer)");
     uint8 public constant MAX_ROUNDS = 3;
     uint32 public constant ROUND_WINDOW = 3 days;
@@ -64,15 +71,18 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     uint32 public constant RULING_WINDOW = 14 days;
     uint32 public constant MIN_WINDOW = 1 hours;
     uint32 public constant MAX_WINDOW = 365 days;
-    uint256 public constant MAX_BRIEF_BYTES = 8192;
+    uint256 public constant MAX_BRIEF_BYTES = 4096;
 
     IERC7984 public immutable token;
     uint256 public dealCount;
     mapping(uint256 dealId => Deal) private _deals;
     mapping(uint256 dealId => euint64[ENDINGS]) private _ceilings;
     mapping(uint256 dealId => euint64[ENDINGS]) private _floors;
+    mapping(uint256 dealId => bytes) private _briefs;
+    mapping(uint256 dealId => Moment[]) private _history;
+    mapping(address account => uint256[]) private _dealsOf;
 
-    event DealOpened(uint256 indexed dealId, address indexed client, address indexed arbiter, bytes sealedBrief);
+    event DealOpened(uint256 indexed dealId, address indexed client, address indexed arbiter);
     event DealJoined(uint256 indexed dealId, address indexed freelancer);
     event WorkDelivered(uint256 indexed dealId, bytes32 deliveryHash);
     event DisputeOpened(uint256 indexed dealId, address indexed openedBy);
@@ -124,11 +134,14 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         Deal storage deal = _deals[dealId];
         deal.client = from;
         deal.terms = terms;
-        deal.status = Status.Open;
         deal.pot = amount;
         FHE.allowThis(amount);
         FHE.allow(amount, from);
-        emit DealOpened(dealId, from, terms.arbiter, sealedBrief);
+        _briefs[dealId] = sealedBrief;
+        _dealsOf[from].push(dealId);
+        _dealsOf[terms.arbiter].push(dealId);
+        _record(dealId, Status.Open, from);
+        emit DealOpened(dealId, from, terms.arbiter);
 
         accepted = FHE.asEbool(true);
         FHE.allowTransient(accepted, msg.sender);
@@ -140,7 +153,8 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         require(ECDSA.recover(joinDigest(dealId, msg.sender), inviteSignature) == deal.terms.invite, InvalidInvite());
         deal.freelancer = msg.sender;
         FHE.allow(deal.pot, msg.sender);
-        _enter(deal, Status.Working, deal.terms.workWindow);
+        _dealsOf[msg.sender].push(dealId);
+        _enter(dealId, Status.Working, deal.terms.workWindow);
         emit DealJoined(dealId, msg.sender);
     }
 
@@ -156,7 +170,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         Deal storage deal = _deals[dealId];
         _requireBefore(deal);
         deal.deliveryHash = deliveryHash;
-        _enter(deal, Status.Delivered, deal.terms.reviewWindow);
+        _enter(dealId, Status.Delivered, deal.terms.reviewWindow);
         emit WorkDelivered(dealId, deliveryHash);
     }
 
@@ -197,6 +211,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         Deal storage deal = _deals[dealId];
         _requireBefore(deal);
         _storeLimits(dealId, deal, limits, inputProof);
+        _record(dealId, Status.Sealing, msg.sender);
         emit LimitsSealed(dealId, deal.round, msg.sender);
         if (deal.clientSealed && deal.freelancerSealed) _compare(dealId, deal);
     }
@@ -250,6 +265,18 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         return _deals[dealId];
     }
 
+    function getHistory(uint256 dealId) external view returns (Moment[] memory) {
+        return _history[dealId];
+    }
+
+    function getBrief(uint256 dealId) external view returns (bytes memory) {
+        return _briefs[dealId];
+    }
+
+    function dealsOf(address account) external view returns (uint256[] memory) {
+        return _dealsOf[account];
+    }
+
     function getLimits(uint256 dealId)
         external
         view
@@ -287,7 +314,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         FHE.allowThis(deal.sealedEnding);
         FHE.makePubliclyDecryptable(deal.sealedEnding);
         _allowParties(deal, deal.award);
-        _enter(deal, Status.Resolving, RESOLVE_WINDOW);
+        _enter(dealId, Status.Resolving, RESOLVE_WINDOW);
     }
 
     function _nextRound(uint256 dealId) private {
@@ -299,7 +326,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         deal.round++;
         deal.clientSealed = false;
         deal.freelancerSealed = false;
-        _enter(deal, Status.Sealing, ROUND_WINDOW);
+        _enter(dealId, Status.Sealing, ROUND_WINDOW);
         emit RoundStarted(dealId, deal.round);
     }
 
@@ -309,7 +336,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         deal.ending = ending;
         if (ending == Ending.FixAndFinish) {
             deal.pot = deal.award;
-            _enter(deal, Status.Working, deal.terms.fixWindow);
+            _enter(dealId, Status.Working, deal.terms.fixWindow);
         } else {
             _close(dealId, Status.Settled);
             _pay(deal.freelancer, deal.award);
@@ -318,7 +345,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     }
 
     function _sendToArbiter(uint256 dealId) private {
-        _enter(_deals[dealId], Status.Ruling, RULING_WINDOW);
+        _enter(dealId, Status.Ruling, RULING_WINDOW);
         emit SentToArbiter(dealId);
     }
 
@@ -342,14 +369,20 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     }
 
     function _close(uint256 dealId, Status status) private {
-        _deals[dealId].status = status;
+        _record(dealId, status, msg.sender);
         _deals[dealId].stageDeadline = 0;
         emit DealClosed(dealId, status);
     }
 
-    function _enter(Deal storage deal, Status status, uint32 window) private {
+    function _enter(uint256 dealId, Status status, uint32 window) private {
+        _record(dealId, status, msg.sender);
+        _deals[dealId].stageDeadline = uint40(block.timestamp + window);
+    }
+
+    function _record(uint256 dealId, Status status, address actor) private {
+        Deal storage deal = _deals[dealId];
         deal.status = status;
-        deal.stageDeadline = uint40(block.timestamp + window);
+        _history[dealId].push(Moment(actor, uint40(block.timestamp), status, deal.round));
     }
 
     function _pay(address to, euint64 amount) private {
