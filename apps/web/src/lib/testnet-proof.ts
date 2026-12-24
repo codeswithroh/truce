@@ -1,14 +1,14 @@
 export const PROOF_DEAL = {
   id: 1,
-  settledFor: "$3,145.70",
+  settledFor: "$3,118.36",
   handles: [
-    { label: "Deal amount", value: "0x3b214e218686e1dd2b985342353dbec380c80c9cb0ff00000000000000610500" },
-    { label: "Ending", value: "0x841e90566dac7f62db3dbb35bc75a533401417c576ff00000000000000610200" },
-    { label: "Client limit 1", value: "0x008834c0b5441cf64a54cff319a9f47d9640145b66ff00000000000000610500" },
-    { label: "Client limit 2", value: "0x52ac2ed52ae387a410ad4537ebd7ca1250e51344dfff00000000000000610500" },
-    { label: "Client limit 3", value: "0xa113722fde9b76a0e30776176a3466ac5d016f69beff00000000000000610500" },
-    { label: "Freelancer limit 1", value: "0x5667bcddbe27e5e8e6cd98076fe632f9f3e2c622450000000000000000610500" },
-    { label: "Freelancer limit 2", value: "0xa800ba744486c7cfd5f9a6eb173cdc26b4a4c5ad930100000000000000610500" },
-    { label: "Freelancer limit 3", value: "0x28661df495218cf4b5fcfa9ed1c2704f26acce46690200000000000000610500" },
+    { label: "Deal amount", value: "0x182594a5dd5a33406df9f9c85a34e50fb5a7527ab3ff00000000000000610500" },
+    { label: "Ending", value: "0x4cb732f18c427d9888067b88b079978527dc954fe1ff00000000000000610200" },
+    { label: "Client limit 1", value: "0xa9465b8ab2003ab3f7b392d01b05b7ef7e0904f434ff00000000000000610500" },
+    { label: "Client limit 2", value: "0x60b1f943da8629520e5d90dde149aaf310173b5ce7ff00000000000000610500" },
+    { label: "Client limit 3", value: "0x135d621465c88050aa3c4b4f822805109dbbdde76cff00000000000000610500" },
+    { label: "Freelancer limit 1", value: "0xcc2baaa9512e0e10bd251b63ca08807510721f86c20000000000000000610500" },
+    { label: "Freelancer limit 2", value: "0x4e00db4119c8a761e19d8cb507aa72290c0c1ea4460100000000000000610500" },
+    { label: "Freelancer limit 3", value: "0x7a33168da7a64fb6c3df8a5a21a4ecb7cc2c6d5d190200000000000000610500" },
   ],
 } as const;

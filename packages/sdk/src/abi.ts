@@ -25,6 +25,19 @@ export const truceAbi = [
   },
   {
     "type": "function",
+    "name": "MAX_NOTE_BYTES",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MAX_ROUNDS",
     "inputs": [],
     "outputs": [
@@ -100,6 +113,24 @@ export const truceAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "addNote",
+    "inputs": [
+      {
+        "name": "dealId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "sealedText",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -182,9 +213,9 @@ export const truceAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "deliveryHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
+        "name": "sealedText",
+        "type": "bytes",
+        "internalType": "bytes"
       }
     ],
     "outputs": [],
@@ -351,6 +382,11 @@ export const truceAbi = [
                 "name": "fixWindow",
                 "type": "uint32",
                 "internalType": "uint32"
+              },
+              {
+                "name": "arbiterFee",
+                "type": "uint64",
+                "internalType": "uint64"
               }
             ]
           },
@@ -403,11 +439,6 @@ export const truceAbi = [
             "name": "sealedEnding",
             "type": "bytes32",
             "internalType": "euint8"
-          },
-          {
-            "name": "deliveryHash",
-            "type": "bytes32",
-            "internalType": "bytes32"
           }
         ]
       }
@@ -475,6 +506,47 @@ export const truceAbi = [
         "name": "floors",
         "type": "bytes32[3]",
         "internalType": "euint64[3]"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getNotes",
+    "inputs": [
+      {
+        "name": "dealId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "tuple[]",
+        "internalType": "struct Truce.Note[]",
+        "components": [
+          {
+            "name": "author",
+            "type": "address",
+            "internalType": "address"
+          },
+          {
+            "name": "at",
+            "type": "uint40",
+            "internalType": "uint40"
+          },
+          {
+            "name": "isDelivery",
+            "type": "bool",
+            "internalType": "bool"
+          },
+          {
+            "name": "sealedText",
+            "type": "bytes",
+            "internalType": "bytes"
+          }
+        ]
       }
     ],
     "stateMutability": "view"
@@ -824,6 +896,31 @@ export const truceAbi = [
   },
   {
     "type": "event",
+    "name": "NoteAdded",
+    "inputs": [
+      {
+        "name": "dealId",
+        "type": "uint256",
+        "indexed": true,
+        "internalType": "uint256"
+      },
+      {
+        "name": "author",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "isDelivery",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "PublicDecryptionVerified",
     "inputs": [
       {
@@ -899,25 +996,6 @@ export const truceAbi = [
     "anonymous": false
   },
   {
-    "type": "event",
-    "name": "WorkDelivered",
-    "inputs": [
-      {
-        "name": "dealId",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "deliveryHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
     "type": "error",
     "name": "AlreadySealed",
     "inputs": []
@@ -972,6 +1050,11 @@ export const truceAbi = [
   {
     "type": "error",
     "name": "InvalidKMSSignatures",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidNote",
     "inputs": []
   },
   {

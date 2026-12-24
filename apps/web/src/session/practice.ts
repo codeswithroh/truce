@@ -12,7 +12,7 @@ import {
 import { load, save } from "./storage";
 import { writeNotes } from "./notes";
 
-const KEY = "practice:state";
+const KEY = "practice:state:2";
 const DAY = 86_400;
 
 export type PracticeRole = Exclude<Role, "visitor">;
@@ -44,6 +44,7 @@ const SAMPLES: { brief: Brief; amount: number; until: "open" | "delivered" | "se
   },
 ];
 
+const COMPLAINT = "Three of the five pages are here. The cart breaks on phones.";
 const DELIVERY = "https://files.example/handover-v2.zip";
 
 export const ensurePractice = async () => {
@@ -52,19 +53,20 @@ export const ensurePractice = async () => {
   const freelancer = practiceGateway("freelancer");
   for (const { brief, amount, until } of SAMPLES) {
     const { dealId, secret } = await client.openDeal({
-      brief,
+      brief: { ...brief, amount: String(amount) },
       amount: toUsdc(amount),
       arbiter: PRACTICE_ACCOUNTS.arbiter,
       workWindow: 14 * DAY,
       reviewWindow: 5 * DAY,
       fixWindow: 7 * DAY,
+      arbiterFee: toUsdc(25),
     });
     writeNotes("practice", dealId, { secret });
     if (until === "open") continue;
     await freelancer.joinDeal(dealId, secret);
-    await freelancer.deliver(dealId, DELIVERY);
-    writeNotes("practice", dealId, { delivery: DELIVERY });
+    await freelancer.deliver(dealId, DELIVERY, secret);
     if (until === "delivered") continue;
+    await client.addNote(dealId, COMPLAINT, secret);
     await client.openDispute(dealId);
     await freelancer.sealLimits(dealId, limits(2900, 700, 2700));
   }

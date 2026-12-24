@@ -1,5 +1,5 @@
-import { isAddressEqual, keccak256, toBytes, zeroHash, type Address, type Hex } from "viem";
-import { createInviteSecret, inviteAddress, sealBrief } from "./invite";
+import { isAddressEqual, type Address, type Hex } from "viem";
+import { createInviteSecret, inviteAddress, sealBrief, sealText } from "./invite";
 import { toUsdc } from "./money";
 import { availableActions, drawWeight, hasSealed, MAX_ROUNDS, roleOf, settle, WINDOWS, type Action } from "./rules";
 import type {
@@ -109,14 +109,14 @@ export class PracticeGateway implements TruceGateway {
     if (draft.amount > (await this.readBalance())) throw new Error("Your balance does not cover this deposit.");
     const secret = createInviteSecret();
     const sealedBrief = await sealBrief(draft.brief, secret);
-    const { arbiter, workWindow, reviewWindow, fixWindow, amount } = draft;
+    const { arbiter, workWindow, reviewWindow, fixWindow, amount, arbiterFee = 0n } = draft;
     return this.change((state) => {
       const dealId = state.deals.length + 1;
       const deal: Deal = {
         id: dealId,
         client: this.account,
         freelancer: null,
-        terms: { invite: inviteAddress(secret), arbiter, workWindow, reviewWindow, fixWindow },
+        terms: { invite: inviteAddress(secret), arbiter, workWindow, reviewWindow, fixWindow, arbiterFee },
         stageDeadline: 0,
         status: "none",
         ending: null,
@@ -124,8 +124,8 @@ export class PracticeGateway implements TruceGateway {
         rulingPercent: 0,
         clientSealed: false,
         freelancerSealed: false,
-        deliveryHash: zeroHash,
         sealedBrief,
+        notes: [],
         history: [],
       };
       state.deals.push(deal);
@@ -148,11 +148,17 @@ export class PracticeGateway implements TruceGateway {
     this.act(dealId, "cancel", (state, deal) => this.refund(state, deal, "cancelled"));
   }
 
-  async deliver(dealId: number, evidence: string): Promise<void> {
+  async deliver(dealId: number, evidence: string, secret: Hex): Promise<void> {
+    const sealedText = await sealText(evidence, secret);
     this.act(dealId, "deliver", (state, deal) => {
-      deal.deliveryHash = keccak256(toBytes(evidence));
+      this.keepNote(state, deal, sealedText, true);
       this.enter(state, deal, "delivered", deal.terms.reviewWindow);
     });
+  }
+
+  async addNote(dealId: number, text: string, secret: Hex): Promise<void> {
+    const sealedText = await sealText(text, secret);
+    this.act(dealId, "note", (state, deal) => this.keepNote(state, deal, sealedText, false));
   }
 
   async release(dealId: number): Promise<void> {
@@ -225,11 +231,15 @@ export class PracticeGateway implements TruceGateway {
     if (!Number.isInteger(freelancerPercent) || freelancerPercent < 0 || freelancerPercent > 100) {
       throw new Error("A ruling must be a whole number from 0 to 100.");
     }
-    this.act(dealId, "rule", (state, deal) => this.applyRuling(state, deal, freelancerPercent));
+    this.act(dealId, "rule", (state, deal, { pot }) => {
+      const fee = deal.terms.arbiterFee < pot ? deal.terms.arbiterFee : pot;
+      this.credit(state, deal.terms.arbiter, fee);
+      this.applyRuling(state, deal, freelancerPercent, pot - fee);
+    });
   }
 
   async splitAfterSilence(dealId: number): Promise<void> {
-    this.act(dealId, "split", (state, deal) => this.applyRuling(state, deal, 50));
+    this.act(dealId, "split", (state, deal, { pot }) => this.applyRuling(state, deal, 50, pot));
   }
 
   async discloseAmount(dealId: number, viewer: Address): Promise<void> {
@@ -274,6 +284,10 @@ export class PracticeGateway implements TruceGateway {
     });
   }
 
+  private keepNote(state: PracticeState, deal: Deal, sealedText: Hex, isDelivery: boolean): void {
+    deal.notes.push({ author: this.account, at: this.clock(state), isDelivery, sealedText });
+  }
+
   private record(state: PracticeState, deal: Deal, status: Status): void {
     deal.status = status;
     deal.history.push({ actor: this.account, at: this.clock(state), status, round: deal.round });
@@ -314,12 +328,11 @@ export class PracticeGateway implements TruceGateway {
     this.credit(state, deal.client, state.vaults[deal.id]!.pot);
   }
 
-  private applyRuling(state: PracticeState, deal: Deal, percent: number): void {
-    const { pot } = state.vaults[deal.id]!;
-    const freelancerCut = (pot * BigInt(percent)) / 100n;
+  private applyRuling(state: PracticeState, deal: Deal, percent: number, amount: bigint): void {
+    const freelancerCut = (amount * BigInt(percent)) / 100n;
     deal.rulingPercent = percent;
     this.close(state, deal, "ruled");
     this.credit(state, deal.freelancer!, freelancerCut);
-    this.credit(state, deal.client, pot - freelancerCut);
+    this.credit(state, deal.client, amount - freelancerCut);
   }
 }

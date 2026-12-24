@@ -29,7 +29,8 @@ export type Action =
   | "escalate"
   | "rule"
   | "split"
-  | "disclose";
+  | "disclose"
+  | "note";
 
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
 
@@ -84,7 +85,8 @@ export function availableActions(deal: Deal, role: Role, now: number): Action[] 
     ],
   };
   const disclosure: Action[] = isParty && deal.status !== "open" ? ["disclose"] : [];
-  return [...(byStatus[deal.status] ?? []), ...disclosure];
+  const canNote = role !== "visitor" && deal.status !== "open" && !isClosed(deal.status);
+  return [...(byStatus[deal.status] ?? []), ...disclosure, ...(canNote ? (["note"] as const) : [])];
 }
 
 export function whoseMove(deal: Deal, now: number): Role[] {

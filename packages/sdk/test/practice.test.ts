@@ -3,6 +3,7 @@ import {
   drawWeight,
   emptyPracticeState,
   openBrief,
+  openText,
   parseInviteHash,
   PRACTICE_ACCOUNTS,
   PracticeGateway,
@@ -16,6 +17,7 @@ import {
 } from "../src";
 
 const DAY = 86_400;
+const FEE = toUsdc(100);
 const limits = (a: number, b: number, c: number): Limits => [toUsdc(a), toUsdc(b), toUsdc(c)];
 
 let state: PracticeState;
@@ -33,9 +35,10 @@ async function startDispute() {
     workWindow: 14 * DAY,
     reviewWindow: 5 * DAY,
     fixWindow: 7 * DAY,
+    arbiterFee: FEE,
   });
   await as("freelancer").joinDeal(dealId, secret);
-  await as("freelancer").deliver(dealId, "https://example.com/logo");
+  await as("freelancer").deliver(dealId, "https://example.com/logo", secret);
   await as("client").openDispute(dealId);
   return { dealId, secret };
 }
@@ -94,7 +97,33 @@ describe("practice mode", () => {
     for (let round = 0; round < 3; round++) await playRound(dealId, limits(1, 1, 1), limits(2, 2, 2));
     await expect(as("arbiter").readAmount(dealId, "pot")).rejects.toThrow();
     await as("arbiter").rule(dealId, 35);
-    expect(await as("freelancer").readBalance()).toBe(toUsdc(1_200 + 3_500));
+    expect(await as("freelancer").readBalance()).toBe(toUsdc(1_200 + 3_465));
+  });
+
+  it("pays the arbiter for ruling and nothing for silence", async () => {
+    const before = total();
+    const { dealId } = await startDispute();
+    await as("client").skipTime(4 * DAY);
+    await as("client").escalate(dealId);
+    await as("arbiter").rule(dealId, 50);
+    expect(await as("arbiter").readBalance()).toBe(FEE);
+
+    const second = await startDispute();
+    await as("client").skipTime(4 * DAY);
+    await as("client").escalate(second.dealId);
+    await as("client").skipTime(15 * DAY);
+    await as("client").splitAfterSilence(second.dealId);
+    expect(await as("arbiter").readBalance()).toBe(FEE);
+    expect(total()).toBe(before);
+  });
+
+  it("keeps the delivery and the case notes sealed without the secret", async () => {
+    const { dealId, secret } = await startDispute();
+    await as("client").addNote(dealId, "Two pages are missing.", secret);
+    const { notes } = await as("arbiter").getDeal(dealId);
+    expect(notes.map(({ isDelivery }) => isDelivery)).toEqual([true, false]);
+    expect(await openText(notes[1]!.sealedText, secret)).toBe("Two pages are missing.");
+    await expect(openText(notes[0]!.sealedText, `0x${"11".repeat(32)}`)).rejects.toThrow();
   });
 
   it("only offers late steps once the clock has passed", async () => {

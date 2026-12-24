@@ -2,6 +2,7 @@
 
 import type { Address, TruceGateway } from "@truce/sdk";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createCrew, readCrew, type CrewKeys } from "./crew";
 import { explain } from "./errors";
 import { ensurePractice, practiceGateway, resetPractice, type PracticeRole } from "./practice";
 import { load, save } from "./storage";
@@ -24,6 +25,10 @@ interface Session {
   wallets: WalletOption[];
   connect(wallet: WalletOption): Promise<void>;
   disconnect(): void;
+  crew: CrewKeys | null;
+  assembleCrew(): void;
+  enterCrew(): Promise<void>;
+  playing: boolean;
   version: number;
   pending: string | null;
   run<Result>(label: string, work: (gateway: TruceGateway) => Promise<Result>, done?: string): Promise<Result | undefined>;
@@ -36,6 +41,7 @@ interface Session {
 const SessionContext = createContext<Session | null>(null);
 const POLL_MS = 12_000;
 const NOTICE_MS = 5_500;
+const CREW_SEAT = "crew";
 let noticeId = 0;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -43,6 +49,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<PracticeRole>("client");
   const [practiceReady, setPracticeReady] = useState(false);
   const [chainGateway, setChainGateway] = useState<TruceGateway | null>(null);
+  const [crew, setCrew] = useState<CrewKeys | null>(null);
+  const [crewGateways, setCrewGateways] = useState<Record<PracticeRole, TruceGateway> | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
   const [version, setVersion] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
@@ -80,11 +88,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  const enterCrew = useCallback(async () => {
+    const keys = readCrew();
+    if (!keys) return;
+    const { createLocalGateway } = await import("@truce/sdk/web");
+    setCrewGateways({
+      client: createLocalGateway(keys.client),
+      freelancer: createLocalGateway(keys.freelancer),
+      arbiter: createLocalGateway(keys.arbiter),
+    });
+    save("wallet", CREW_SEAT);
+  }, []);
+
   useEffect(() => {
     setModeState(load<Mode>("mode", "practice"));
     setRoleState(load<PracticeRole>("role", "client"));
     void ensurePractice().then(() => setPracticeReady(true));
     const last = load<string | null>("wallet", null);
+    setCrew(readCrew());
+    if (last === CREW_SEAT) void enterCrew();
     const stopWatching = watchWallets((wallet) => {
       setWallets((all) => (all.some(({ id }) => id === wallet.id) ? all : [...all, wallet]));
       if (wallet.id === last && load<Mode>("mode", "practice") === "chain") void connect(wallet);
@@ -94,17 +116,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       stopWatching();
       window.removeEventListener("storage", refresh);
     };
-  }, [connect, refresh]);
+  }, [connect, enterCrew, refresh]);
 
   useEffect(() => {
-    if (mode !== "chain" || !chainGateway) return;
+    if (mode !== "chain" || !(chainGateway || crewGateways)) return;
     const timer = window.setInterval(() => document.visibilityState === "visible" && refresh(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [mode, chainGateway, refresh]);
+  }, [mode, chainGateway, crewGateways, refresh]);
 
   const gateway = useMemo(
-    () => (mode === "chain" ? chainGateway : practiceReady ? practiceGateway(role) : null),
-    [mode, chainGateway, practiceReady, role],
+    () => {
+      if (mode === "chain") return crewGateways?.[role] ?? chainGateway;
+      return practiceReady ? practiceGateway(role) : null;
+    },
+    [mode, chainGateway, crewGateways, practiceReady, role],
   );
 
   const run = useCallback<Session["run"]>(
@@ -144,7 +169,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       disconnect: () => {
         save("wallet", null);
         setChainGateway(null);
+        setCrewGateways(null);
       },
+      crew,
+      assembleCrew: () => setCrew(createCrew()),
+      enterCrew,
+      playing: mode === "practice" || crewGateways !== null,
       version,
       pending,
       run,
@@ -160,7 +190,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       notices,
       dismiss,
     }),
-    [mode, role, gateway, wallets, connect, version, pending, run, refresh, notify, notices, dismiss],
+    [mode, role, gateway, wallets, connect, crew, enterCrew, crewGateways, version, pending, run, refresh, notify, notices, dismiss],
   );
 
   return <SessionContext value={session}>{children}</SessionContext>;

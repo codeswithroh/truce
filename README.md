@@ -7,7 +7,7 @@
 **Escrow for freelance work, with a way to settle a fight without showing your number.**
 
 [![Live app](https://img.shields.io/badge/live-truce--escrow.vercel.app-ff6b3d?style=flat-square)](https://truce-escrow.vercel.app)
-[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0x007236bd88408097f832266e0843e110a0ad19b2#code)
+[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3#code)
 [![Built with Zama](https://img.shields.io/badge/built_with-Zama_Protocol-f1ebe1?style=flat-square)](https://docs.zama.org)
 [![MIT](https://img.shields.io/badge/license-MIT-0b0a0a?style=flat-square)](LICENSE)
 
@@ -111,9 +111,9 @@ A commit and reveal scheme would show both limits at the end. A zero-knowledge p
 
 ## Proof on testnet
 
-The contract runs on BSC testnet at [`0x007236bd88408097f832266e0843e110a0ad19b2`](https://testnet.bscscan.com/address/0x007236bd88408097f832266e0843e110a0ad19b2) against Zama's test cUSDC.
+The contract runs on BSC testnet at [`0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3`](https://testnet.bscscan.com/address/0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3) against Zama's test cUSDC.
 
-- **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,145.70. The arbiter's wallet asked to open the amount and was refused.
+- **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,118.36. The arbiter's wallet asked to open the amount and was refused.
 - **Deal 2** was done in the browser with two wallets. The whole flow took about 85 seconds.
 - Sealing three limits took 10 to 11 seconds and opening a result about 12, measured from a script on testnet.
 - The comparison uses 5.76M of the 20M compute units Zama allows per transaction.

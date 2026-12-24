@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { emptyPracticeState, PRACTICE_ACCOUNTS, PracticeGateway, toUsdc, type PracticeState } from "@truce/sdk";
+import { casePath, emptyPracticeState, PRACTICE_ACCOUNTS, PracticeGateway, toUsdc, type PracticeState } from "@truce/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { memoryNotes } from "../src/notes";
 import { limitsFor, type Policy } from "../src/policy";
@@ -12,9 +12,10 @@ const FLEXIBLE: Policy = { clientKeepsWork: 57, freelancerKeepsWork: 19, fixAndF
 type Role = keyof typeof PRACTICE_ACCOUNTS;
 
 const connect = async (store: { read(): PracticeState; write(state: PracticeState): void }, role: Role, policy: Policy) => {
+  const notes = memoryNotes();
   const server = createServer({
     gateway: new PracticeGateway(store, PRACTICE_ACCOUNTS[role]),
-    notes: memoryNotes(),
+    notes,
     readPolicy: () => policy,
     appUrl: "https://truce.test",
   });
@@ -33,7 +34,7 @@ const connect = async (store: { read(): PracticeState; write(state: PracticeStat
       return text;
     }
   };
-  return { call, transcript, client };
+  return { call, transcript, client, notes };
 };
 
 describe("truce mcp server", () => {
@@ -79,6 +80,18 @@ describe("truce mcp server", () => {
     await freelancer.call("seal_limits", { dealId });
     const seen = [...client.transcript, ...freelancer.transcript].join("\n");
     for (const amount of ["610", "230", "870", "570", "190", "530"]) expect(seen).not.toMatch(new RegExp(`\\$${amount}\\b`));
+  });
+
+  it("gives the arbiter the case but never the amount", async () => {
+    const { client, dealId } = await disputed();
+    const arbiter = await connect(store, "arbiter", GENEROUS);
+    await client.call("add_note", { dealId, text: "Half the rows are duplicates." });
+    await expect(arbiter.call("read_case", { dealId })).rejects.toThrow("invite key");
+    const secret = client.notes.secretFor(dealId)!;
+    await arbiter.call("open_case", { caseLink: `https://truce.test${casePath(dealId, secret)}` });
+    const file = await arbiter.call("read_case", { dealId });
+    expect(file.map((entry: { kind: string }) => entry.kind)).toEqual(["delivery", "note"]);
+    await expect(arbiter.call("read_amount", { dealId })).rejects.toThrow("sealed from you");
   });
 
   it("describes every tool in a schema agents can read", async () => {

@@ -10,6 +10,7 @@ import {TestConfidentialUSDC} from "../src/mocks/TestConfidentialUSDC.sol";
 abstract contract TruceFixture is TestFhevm {
     uint64 internal constant USDC = 1e6;
     uint64 internal constant FUNDS = 50_000 * USDC;
+    uint64 internal constant FEE = 25 * USDC;
     uint64 internal constant POT = 10_000 * USDC;
 
     TestUSDC internal usdc;
@@ -39,7 +40,7 @@ abstract contract TruceFixture is TestFhevm {
 
     function _terms() internal view returns (Truce.Terms memory) {
         return Truce.Terms({
-            invite: invite, arbiter: arbiter, workWindow: 14 days, reviewWindow: 5 days, fixWindow: 7 days
+            invite: invite, arbiter: arbiter, workWindow: 14 days, reviewWindow: 5 days, fixWindow: 7 days, arbiterFee: FEE
         });
     }
 
@@ -63,7 +64,7 @@ abstract contract TruceFixture is TestFhevm {
 
     function _deliver(uint256 id) internal {
         vm.prank(freelancer);
-        truce.deliver(id, keccak256("work"));
+        truce.deliver(id, bytes("sealed work"));
     }
 
     function _dispute(uint64 amount) internal returns (uint256 id) {

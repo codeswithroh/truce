@@ -34,24 +34,31 @@ const briefKey = (secret: Hex) =>
     "decrypt",
   ]);
 
-export async function sealBrief(brief: Brief, secret: Hex): Promise<Hex> {
+export async function sealText(text: string, secret: Hex): Promise<Hex> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const plain = new TextEncoder().encode(JSON.stringify(brief));
+  const plain = new TextEncoder().encode(text);
   const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await briefKey(secret), plain);
   return bytesToHex(new Uint8Array([...iv, ...new Uint8Array(cipher)]));
 }
 
-export async function openBrief(sealed: Hex, secret: Hex): Promise<Brief> {
+export async function openText(sealed: Hex, secret: Hex): Promise<string> {
   const bytes = new Uint8Array(hexToBytes(sealed));
   const plain = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: bytes.slice(0, IV_BYTES) },
     await briefKey(secret),
     bytes.slice(IV_BYTES),
   );
-  return JSON.parse(new TextDecoder().decode(plain)) as Brief;
+  return new TextDecoder().decode(plain);
 }
 
+export const sealBrief = (brief: Brief, secret: Hex): Promise<Hex> => sealText(JSON.stringify(brief), secret);
+
+export const openBrief = async (sealed: Hex, secret: Hex): Promise<Brief> =>
+  JSON.parse(await openText(sealed, secret)) as Brief;
+
 export const invitePath = (dealId: number, secret: Hex): string => `/app/join/${dealId}#${secret.slice(2)}`;
+
+export const casePath = (dealId: number, secret: Hex): string => `/app/deal/${dealId}#${secret.slice(2)}`;
 
 export function parseInviteHash(hash: string): Hex | null {
   const value = hash.replace(/^#/, "");

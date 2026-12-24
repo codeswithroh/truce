@@ -29,6 +29,14 @@ export interface Terms {
   workWindow: number;
   reviewWindow: number;
   fixWindow: number;
+  arbiterFee: bigint;
+}
+
+export interface SealedNote {
+  author: Address;
+  at: number;
+  isDelivery: boolean;
+  sealedText: Hex;
 }
 
 export interface Moment {
@@ -50,15 +58,15 @@ export interface Deal {
   rulingPercent: number;
   clientSealed: boolean;
   freelancerSealed: boolean;
-  deliveryHash: Hex;
   sealedBrief: Hex;
+  notes: SealedNote[];
   history: Moment[];
 }
 
 export interface Brief {
   title: string;
   scope: string;
-  deliverable?: string;
+  amount?: string;
 }
 
 export interface DealDraft {
@@ -68,6 +76,7 @@ export interface DealDraft {
   workWindow: number;
   reviewWindow: number;
   fixWindow: number;
+  arbiterFee?: bigint;
 }
 
 export interface OpenedDeal {
@@ -88,7 +97,8 @@ export interface TruceGateway {
   openDeal(draft: DealDraft): Promise<OpenedDeal>;
   joinDeal(dealId: number, secret: Hex): Promise<void>;
   cancelDeal(dealId: number): Promise<void>;
-  deliver(dealId: number, evidence: string): Promise<void>;
+  deliver(dealId: number, evidence: string, secret: Hex): Promise<void>;
+  addNote(dealId: number, text: string, secret: Hex): Promise<void>;
   release(dealId: number): Promise<void>;
   forgo(dealId: number): Promise<void>;
   claimAfterReview(dealId: number): Promise<void>;

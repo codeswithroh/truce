@@ -65,8 +65,61 @@ contract TruceTest is TruceFixture {
 
         vm.prank(arbiter);
         truce.rule(id, 35);
-        assertEq(_balance(freelancer), POT * 35 / 100);
-        assertEq(_balance(client), FUNDS - POT * 35 / 100);
+        uint64 share = (POT - FEE) * 35 / 100;
+        assertEq(_balance(arbiter), FEE);
+        assertEq(_balance(freelancer), share);
+        assertEq(_balance(client), FUNDS - FEE - share);
+    }
+
+    function test_arbiterFeeNeverExceedsThePot() public {
+        uint256 id = _dispute(10 * USDC);
+        _failAllRounds(id);
+        vm.prank(arbiter);
+        truce.rule(id, 50);
+        assertEq(_balance(arbiter), 10 * USDC);
+        assertEq(_balance(client), FUNDS - 10 * USDC);
+    }
+
+    function test_silentArbiterEarnsNothing() public {
+        uint256 id = _dispute(POT);
+        _failAllRounds(id);
+        _passDeadline(id);
+        truce.splitAfterSilence(id);
+        assertEq(_balance(arbiter), 0);
+        assertEq(_balance(freelancer), POT / 2);
+    }
+
+    function test_onlyPeopleInTheDealCanAddNotes() public {
+        uint256 id = _open(POT);
+        vm.prank(client);
+        vm.expectRevert(abi.encodeWithSelector(Truce.WrongStatus.selector, Truce.Status.Open));
+        truce.addNote(id, bytes("early"));
+
+        id = _dispute(POT);
+        address[3] memory people = [client, freelancer, arbiter];
+        for (uint256 i = 0; i < people.length; i++) {
+            vm.prank(people[i]);
+            truce.addNote(id, bytes("sealed note"));
+        }
+        vm.prank(stranger);
+        vm.expectRevert(abi.encodeWithSelector(Truce.NotAllowed.selector, stranger));
+        truce.addNote(id, bytes("spam"));
+
+        Truce.Note[] memory notes = truce.getNotes(id);
+        assertEq(notes.length, 4);
+        assertTrue(notes[0].isDelivery);
+        assertFalse(notes[3].isDelivery);
+        assertEq(notes[3].author, arbiter);
+    }
+
+    function test_emptyAndOversizedNotesAreRefused() public {
+        uint256 id = _start(POT);
+        uint256 limit = truce.MAX_NOTE_BYTES();
+        vm.startPrank(freelancer);
+        vm.expectRevert(Truce.InvalidNote.selector);
+        truce.deliver(id, "");
+        vm.expectRevert(Truce.InvalidNote.selector);
+        truce.addNote(id, new bytes(limit + 1));
     }
 
     function test_roundsDoNotResetAfterAFix() public {
@@ -175,7 +228,7 @@ contract TruceTest is TruceFixture {
         truce.escalate(id);
         vm.prank(arbiter);
         truce.rule(id, 100);
-        assertEq(_balance(freelancer), POT);
+        assertEq(_balance(freelancer), POT - FEE);
     }
 
     function test_limitsCannotBeChangedOnceSealed() public {

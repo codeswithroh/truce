@@ -1,21 +1,23 @@
 "use client";
 
-import { ArrowUpRight, Flask } from "@phosphor-icons/react";
+import { ArrowUpRight, Flask, UsersThree } from "@phosphor-icons/react";
+import { CrewPanel } from "./crew-panel";
 import { Button } from "@/components/button";
 import { DitherSpheres } from "@/components/dither-spheres";
 import { useSession } from "@/session/session-provider";
 
-const FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
+export const FAUCET = "https://www.bnbchain.org/en/testnet-faucet";
 const POSE = { distance: 2.5, client: 0.16, freelancer: 0.16, restless: 0.4 };
 
 export function ConnectPanel() {
-  const { wallets, connect, pending, setMode } = useSession();
+  const { wallets, connect, pending, setMode, crew, assembleCrew } = useSession();
+  if (crew) return <CrewPanel keys={crew} />;
   return (
     <section className="mx-auto mt-[6vh] max-w-xl text-center">
       <DitherSpheres pose={POSE} className="h-44" />
       <h1 className="display mt-6 text-5xl">Bring a wallet.</h1>
       <p className="mx-auto mt-4 max-w-md leading-snug text-bone/70">
-        Testnet deals use real encryption on BSC testnet with test money. You need a browser wallet and a little{" "}
+        Testnet deals use real encryption on BSC testnet with test money. Bring a browser wallet, or let Truce make three test wallets for you. Either way you need a little{" "}
         <a href={FAUCET} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-bone underline underline-offset-3">
           test BNB <ArrowUpRight size={13} weight="bold" />
         </a>
@@ -27,11 +29,20 @@ export function ConnectPanel() {
             <img src={wallet.icon} alt="" className="h-6 w-6 rounded-md" /> {wallet.name}
           </Button>
         ))}
-        <Button look={wallets.length ? "quiet" : "main"} icon={Flask} onClick={() => setMode("practice")} className="h-13 px-6">
+        <Button
+          look="main"
+          icon={UsersThree}
+          onClick={assembleCrew}
+          tip="Makes three test wallets in this browser, so you can run a whole dispute alone"
+          tipSide="top"
+          className="h-13 px-6"
+        >
+          Play all three sides
+        </Button>
+        <Button look="quiet" icon={Flask} onClick={() => setMode("practice")} className="h-13 px-6">
           Practice without one
         </Button>
       </div>
-      {wallets.length === 0 && <p className="mt-6 text-sm text-bone/55">No wallet found in this browser.</p>}
     </section>
   );
 }

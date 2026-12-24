@@ -38,6 +38,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         uint32 workWindow;
         uint32 reviewWindow;
         uint32 fixWindow;
+        uint64 arbiterFee;
     }
 
     struct Deal {
@@ -54,7 +55,6 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         euint64 pot;
         euint64 award;
         euint8 sealedEnding;
-        bytes32 deliveryHash;
     }
 
     struct Moment {
@@ -62,6 +62,13 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         uint40 at;
         Status status;
         uint8 round;
+    }
+
+    struct Note {
+        address author;
+        uint40 at;
+        bool isDelivery;
+        bytes sealedText;
     }
 
     bytes32 private constant JOIN_TYPEHASH = keccak256("JoinDeal(uint256 dealId,address freelancer)");
@@ -72,6 +79,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     uint32 public constant MIN_WINDOW = 1 hours;
     uint32 public constant MAX_WINDOW = 365 days;
     uint256 public constant MAX_BRIEF_BYTES = 4096;
+    uint256 public constant MAX_NOTE_BYTES = 2048;
 
     IERC7984 public immutable token;
     uint256 public dealCount;
@@ -80,11 +88,12 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     mapping(uint256 dealId => euint64[ENDINGS]) private _floors;
     mapping(uint256 dealId => bytes) private _briefs;
     mapping(uint256 dealId => Moment[]) private _history;
+    mapping(uint256 dealId => Note[]) private _notes;
     mapping(address account => uint256[]) private _dealsOf;
 
     event DealOpened(uint256 indexed dealId, address indexed client, address indexed arbiter);
     event DealJoined(uint256 indexed dealId, address indexed freelancer);
-    event WorkDelivered(uint256 indexed dealId, bytes32 deliveryHash);
+    event NoteAdded(uint256 indexed dealId, address indexed author, bool isDelivery);
     event DisputeOpened(uint256 indexed dealId, address indexed openedBy);
     event RoundStarted(uint256 indexed dealId, uint8 round);
     event LimitsSealed(uint256 indexed dealId, uint8 round, address indexed party);
@@ -102,6 +111,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     error InvalidEnding();
     error InvalidPercent();
     error AlreadySealed();
+    error InvalidNote();
 
     constructor(IERC7984 token_) EIP712("Truce", "1") {
         token = token_;
@@ -162,16 +172,23 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         _refund(dealId, Status.Cancelled);
     }
 
-    function deliver(uint256 dealId, bytes32 deliveryHash)
+    function deliver(uint256 dealId, bytes calldata sealedText)
         external
         inStatus(dealId, Status.Working)
         onlyAccount(_deals[dealId].freelancer)
     {
         Deal storage deal = _deals[dealId];
         _requireBefore(deal);
-        deal.deliveryHash = deliveryHash;
+        _addNote(dealId, sealedText, true);
         _enter(dealId, Status.Delivered, deal.terms.reviewWindow);
-        emit WorkDelivered(dealId, deliveryHash);
+    }
+
+    function addNote(uint256 dealId, bytes calldata sealedText) external {
+        Status status = _deals[dealId].status;
+        bool active = status >= Status.Working && status <= Status.Ruling;
+        require(active, WrongStatus(status));
+        if (msg.sender != _deals[dealId].terms.arbiter) _requireParty(dealId);
+        _addNote(dealId, sealedText, false);
     }
 
     function release(uint256 dealId) external onlyAccount(_deals[dealId].client) {
@@ -246,12 +263,12 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     {
         require(freelancerPercent <= 100, InvalidPercent());
         _requireBefore(_deals[dealId]);
-        _applyRuling(dealId, freelancerPercent);
+        _applyRuling(dealId, freelancerPercent, _payArbiter(dealId));
     }
 
     function splitAfterSilence(uint256 dealId) external inStatus(dealId, Status.Ruling) {
         _requireAfter(_deals[dealId]);
-        _applyRuling(dealId, 50);
+        _applyRuling(dealId, 50, _deals[dealId].pot);
     }
 
     function discloseAmount(uint256 dealId, address viewer) external onlyParty(dealId) {
@@ -267,6 +284,10 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
 
     function getHistory(uint256 dealId) external view returns (Moment[] memory) {
         return _history[dealId];
+    }
+
+    function getNotes(uint256 dealId) external view returns (Note[] memory) {
+        return _notes[dealId];
     }
 
     function getBrief(uint256 dealId) external view returns (bytes memory) {
@@ -349,13 +370,21 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         emit SentToArbiter(dealId);
     }
 
-    function _applyRuling(uint256 dealId, uint8 freelancerPercent) private {
+    function _payArbiter(uint256 dealId) private returns (euint64 remaining) {
+        Deal storage deal = _deals[dealId];
+        if (deal.terms.arbiterFee == 0) return deal.pot;
+        euint64 fee = FHE.min(deal.pot, deal.terms.arbiterFee);
+        remaining = FHE.sub(deal.pot, fee);
+        _pay(deal.terms.arbiter, fee);
+    }
+
+    function _applyRuling(uint256 dealId, uint8 freelancerPercent, euint64 amount) private {
         Deal storage deal = _deals[dealId];
         deal.rulingPercent = freelancerPercent;
         _close(dealId, Status.Ruled);
-        euint64 freelancerCut = FHE.mulDiv(deal.pot, uint64(freelancerPercent), uint64(100));
+        euint64 freelancerCut = FHE.mulDiv(amount, uint64(freelancerPercent), uint64(100));
         _pay(deal.freelancer, freelancerCut);
-        _pay(deal.client, FHE.sub(deal.pot, freelancerCut));
+        _pay(deal.client, FHE.sub(amount, freelancerCut));
     }
 
     function _payOut(uint256 dealId) private {
@@ -377,6 +406,12 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     function _enter(uint256 dealId, Status status, uint32 window) private {
         _record(dealId, status, msg.sender);
         _deals[dealId].stageDeadline = uint40(block.timestamp + window);
+    }
+
+    function _addNote(uint256 dealId, bytes calldata sealedText, bool isDelivery) private {
+        require(sealedText.length > 0 && sealedText.length <= MAX_NOTE_BYTES, InvalidNote());
+        _notes[dealId].push(Note(msg.sender, uint40(block.timestamp), isDelivery, sealedText));
+        emit NoteAdded(dealId, msg.sender, isDelivery);
     }
 
     function _record(uint256 dealId, Status status, address actor) private {

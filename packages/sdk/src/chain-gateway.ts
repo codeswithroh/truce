@@ -2,9 +2,7 @@ import type { ZamaSDK } from "@zama-fhe/sdk";
 import {
   encodeAbiParameters,
   getContract,
-  keccak256,
   parseEventLogs,
-  toBytes,
   zeroAddress,
   type Address,
   type ContractFunctionArgs,
@@ -15,7 +13,7 @@ import {
   type WalletClient,
 } from "viem";
 import { confidentialTokenAbi, testUsdcAbi, truceAbi } from "./abi";
-import { createInviteSecret, inviteAddress, sealBrief, signJoin } from "./invite";
+import { createInviteSecret, inviteAddress, sealBrief, sealText, signJoin } from "./invite";
 import {
   ENDINGS,
   STATUSES,
@@ -55,6 +53,7 @@ const TERMS_ABI = [
       { name: "workWindow", type: "uint32" },
       { name: "reviewWindow", type: "uint32" },
       { name: "fixWindow", type: "uint32" },
+      { name: "arbiterFee", type: "uint64" },
     ],
   },
   { type: "bytes" },
@@ -85,10 +84,11 @@ export class ChainGateway implements TruceGateway {
 
   async getDeal(dealId: number): Promise<Deal> {
     const args = [BigInt(dealId)] as const;
-    const [raw, history, sealedBrief] = await Promise.all([
+    const [raw, history, sealedBrief, notes] = await Promise.all([
       this.contract.read.getDeal(args),
       this.contract.read.getHistory(args),
       this.contract.read.getBrief(args),
+      this.contract.read.getNotes(args),
     ]);
     if (raw.client === zeroAddress) throw new Error(`Deal ${dealId} does not exist.`);
     return {
@@ -103,8 +103,8 @@ export class ChainGateway implements TruceGateway {
       rulingPercent: raw.rulingPercent,
       clientSealed: raw.clientSealed,
       freelancerSealed: raw.freelancerSealed,
-      deliveryHash: raw.deliveryHash,
       sealedBrief,
+      notes: [...notes],
       history: history.map((moment) => ({ ...moment, status: STATUSES[moment.status]! })),
     };
   }
@@ -160,8 +160,8 @@ export class ChainGateway implements TruceGateway {
         userAddress: this.account,
       }),
     ]);
-    const { arbiter, workWindow, reviewWindow, fixWindow } = draft;
-    const terms = { invite: inviteAddress(secret), arbiter, workWindow, reviewWindow, fixWindow };
+    const { arbiter, workWindow, reviewWindow, fixWindow, arbiterFee = 0n } = draft;
+    const terms = { invite: inviteAddress(secret), arbiter, workWindow, reviewWindow, fixWindow, arbiterFee };
     const receipt = await this.send({
       address: contracts.token,
       abi: confidentialTokenAbi,
@@ -199,8 +199,10 @@ export class ChainGateway implements TruceGateway {
   rule = (dealId: number, percent: number) => this.write("rule", [BigInt(dealId), percent]);
   splitAfterSilence = (dealId: number) => this.write("splitAfterSilence", [BigInt(dealId)]);
   discloseAmount = (dealId: number, viewer: Address) => this.write("discloseAmount", [BigInt(dealId), viewer]);
-  deliver = (dealId: number, evidence: string) =>
-    this.write("deliver", [BigInt(dealId), keccak256(toBytes(evidence))]);
+  deliver = async (dealId: number, evidence: string, secret: Hex) =>
+    this.write("deliver", [BigInt(dealId), await sealText(evidence, secret)]);
+  addNote = async (dealId: number, text: string, secret: Hex) =>
+    this.write("addNote", [BigInt(dealId), await sealText(text, secret)]);
 
   async sealLimits(dealId: number, limits: Limits): Promise<void> {
     const { encryptedValues, inputProof } = await this.options.sdk.encrypt({

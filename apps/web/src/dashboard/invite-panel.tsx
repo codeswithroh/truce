@@ -3,31 +3,23 @@
 import { ArrowRight, Check, CopySimple, X } from "@phosphor-icons/react";
 import { invitePath, type Deal } from "@truce/sdk";
 import Link from "next/link";
-import { useState } from "react";
 import { Button } from "@/components/button";
 import { readNotes } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
-
-const COPIED_MS = 1800;
+import { useCopy } from "@/session/use-copy";
 
 export function InvitePanel({ deal }: { deal: Deal }) {
-  const { mode, run, pending, setRole } = useSession();
-  const [copied, setCopied] = useState(false);
+  const { mode, run, pending, setRole, playing } = useSession();
+  const { copied, copy } = useCopy();
   const { secret } = readNotes(mode, deal.id);
   const path = secret ? invitePath(deal.id, secret) : null;
-
-  const copy = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}${path}`);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), COPIED_MS);
-  };
 
   return (
     <div>
       {path ? (
         <button
           type="button"
-          onClick={copy}
+          onClick={() => copy(`${window.location.origin}${path}`)}
           title="Copy the invite link"
           className="group flex w-full items-center justify-between gap-4 rounded-3xl bg-bone/8 p-5 text-left transition hover:bg-bone/14"
         >
@@ -43,7 +35,7 @@ export function InvitePanel({ deal }: { deal: Deal }) {
         {copied ? "Copied. Send it to the freelancer only." : "Whoever has this link can read the brief and take the job."}
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
-        {mode === "practice" && path && (
+        {playing && path && (
           <Link
             href={path}
             onClick={() => setRole("freelancer")}

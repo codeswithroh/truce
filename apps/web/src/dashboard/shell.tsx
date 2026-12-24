@@ -45,7 +45,7 @@ const MODES: { id: Mode; label: string; icon: Icon; tip: string }[] = [
 const slide = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { mode, gateway } = useSession();
+  const { mode, gateway, playing } = useSession();
   const waiting = mode === "chain" && !gateway;
   return (
     <div className="min-h-svh overflow-x-clip bg-ink text-bone">
@@ -68,7 +68,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 pt-4 pb-36 sm:px-6">{waiting ? <ConnectPanel /> : children}</main>
-      {mode === "practice" && <PracticeBar />}
+      {playing && gateway && <CastBar />}
       <Notices />
     </div>
   );
@@ -100,7 +100,7 @@ function ModeSwitch() {
 }
 
 function Purse() {
-  const { gateway, mode, run, pending, disconnect } = useSession();
+  const { gateway, mode, run, pending, disconnect, playing } = useSession();
   if (!gateway) return null;
   return (
     <span className="flex h-11 items-center gap-1 rounded-full bg-bone/10 pr-1 pl-4 font-[640]">
@@ -117,7 +117,7 @@ function Purse() {
         </button>
       </Tip>
       {mode === "chain" && (
-        <Tip text={`Disconnect ${shortAddress(gateway.account)}`}>
+        <Tip text={playing ? "Leave the test cast. Its wallets stay in this browser" : `Disconnect ${shortAddress(gateway.account)}`}>
           <button
             type="button"
             aria-label="Disconnect wallet"
@@ -132,8 +132,8 @@ function Purse() {
   );
 }
 
-function PracticeBar() {
-  const { role, setRole, skipTime, restartPractice } = useSession();
+function CastBar() {
+  const { mode, role, setRole, skipTime, restartPractice } = useSession();
   return (
     <div className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-1 rounded-full bg-soot p-1.5 shadow-[0_12px_50px_#000a] ring-1 ring-bone/15">
       <div role="radiogroup" aria-label="Who you are playing" className="flex">
@@ -156,16 +156,20 @@ function PracticeBar() {
           </Tip>
         ))}
       </div>
-      <span className="mx-1 h-6 w-px bg-bone/15" />
-      <Button look="quiet" icon={FastForward} tip="Skip one day ahead" tipSide="top" onClick={() => skipTime(DAY)} className="bg-transparent" />
-      <Button
-        look="quiet"
-        icon={ArrowCounterClockwise}
-        tip="Start practice over"
-        tipSide="top"
-        onClick={restartPractice}
-        className="bg-transparent"
-      />
+      {mode === "practice" && (
+        <>
+          <span className="mx-1 h-6 w-px bg-bone/15" />
+          <Button look="quiet" icon={FastForward} tip="Skip one day ahead" tipSide="top" onClick={() => skipTime(DAY)} className="bg-transparent" />
+          <Button
+            look="quiet"
+            icon={ArrowCounterClockwise}
+            tip="Start practice over"
+            tipSide="top"
+            onClick={restartPractice}
+            className="bg-transparent"
+          />
+        </>
+      )}
     </div>
   );
 }

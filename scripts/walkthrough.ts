@@ -44,10 +44,11 @@ const { dealId, secret } = await step("Client opened a sealed deal", () =>
     workWindow: 14 * 86_400,
     reviewWindow: 5 * 86_400,
     fixWindow: 7 * 86_400,
+    arbiterFee: toUsdc("25"),
   }),
 );
 await step("Freelancer joined", () => freelancer.joinDeal(dealId, secret));
-await step("Freelancer delivered", () => freelancer.deliver(dealId, "https://example.com/handover"));
+await step("Freelancer delivered", () => freelancer.deliver(dealId, "https://example.com/handover", secret));
 await step("Client opened a dispute", () => client.openDispute(dealId));
 await step("Client sealed limits", () => client.sealLimits(dealId, limits("2600", "400", "3400")));
 await step("Freelancer sealed limits", () => freelancer.sealLimits(dealId, limits("2900", "700", "2700")));

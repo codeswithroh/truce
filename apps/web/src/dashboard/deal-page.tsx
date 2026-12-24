@@ -1,21 +1,23 @@
 "use client";
 
 import { ArrowLeft, ArrowUpRight, Binoculars, LockKey } from "@phosphor-icons/react";
-import { DEPLOYMENT, explorerLink, isClosed, isDisputed, type Deal, type Ending, type Role } from "@truce/sdk";
+import { DEPLOYMENT, explorerLink, isClosed, isDisputed, parseInviteHash, type Deal, type Ending, type Role } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DitherSpheres } from "@/components/dither-spheres";
 import { Skeleton } from "@/components/skeleton";
 import { Tip } from "@/components/tip";
 import { ENDING_COPY } from "@/lib/endings";
+import { writeNotes } from "@/session/notes";
 import { useClock } from "@/session/use-clock";
 import { useSession } from "@/session/session-provider";
 import { ActionPanel } from "./action-panel";
+import { CaseFile } from "./case-file";
+import { FundingCheck } from "./funding-check";
 import { DealAmount } from "./amount";
 import { Countdown } from "./countdown";
 import { nextStep, shortAddress, spherePose, statusLine } from "./deal-view";
-import { DeliveryNote } from "./delivery-panel";
 import { Disclose } from "./disclose";
 import { History } from "./history";
 import { useBrief, useDeal } from "./use-deal";
@@ -29,6 +31,13 @@ const isParty = (role: Role) => role === "client" || role === "freelancer";
 export function DealPage({ dealId }: { dealId: number }) {
   const { deal, role, error } = useDeal(dealId);
   const now = useClock();
+  const { mode } = useSession();
+  useEffect(() => {
+    const secret = parseInviteHash(window.location.hash);
+    if (!secret) return;
+    writeNotes(mode, dealId, { secret });
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [mode, dealId]);
   if (error) return <p className="display pt-[16vh] text-center text-4xl">{error}</p>;
   return deal ? <DealRoom deal={deal} role={role} now={now} /> : <RoomSkeleton />;
 }
@@ -80,6 +89,7 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
           >
             {isClosed(deal.status) ? <Outcome deal={deal} /> : nextStep(deal, role, now)}
           </motion.p>
+          {role === "freelancer" && brief?.amount && <FundingCheck deal={deal} claimed={brief.amount} />}
           <ActionPanel deal={deal} role={role} now={now} onResolve={resolve} />
           {role === "arbiter" && !isDisputed(deal.status) && !isClosed(deal.status) && (
             <p className="flex items-center gap-2 text-bone/60">
@@ -101,7 +111,7 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
             </span>
           </div>
         )}
-        <DeliveryNote deal={deal} role={role} />
+        <CaseFile deal={deal} role={role} now={now} />
         <div className="rounded-3xl bg-coal p-5">
           <span className="mb-4 block font-[640]">What happened</span>
           <History deal={deal} now={now} />

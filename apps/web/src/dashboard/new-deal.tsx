@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { isAddress, isAddressEqual, type Address } from "viem";
 import { Button } from "@/components/button";
 import { DitherSpheres } from "@/components/dither-spheres";
+import { crewAddresses } from "@/session/crew";
 import { writeNotes } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { useQuery } from "@/session/use-query";
@@ -21,22 +22,25 @@ const WINDOWS = [
   { key: "fixWindow", label: "Time to fix, if it comes to that", options: [3, 7, 14] },
 ] as const;
 
+const FEES = [0, 25, 50, 100] as const;
+
 type WindowKey = (typeof WINDOWS)[number]["key"];
 
 const line = "w-full rounded-2xl bg-bone/8 px-5 text-bone placeholder:text-bone/35 transition focus:bg-bone/14 focus:outline-none focus:ring-2 focus:ring-client";
 
 export function NewDeal() {
-  const { gateway, mode, run, pending } = useSession();
+  const { gateway, mode, run, pending, playing, crew } = useSession();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [scope, setScope] = useState("");
   const [amount, setAmount] = useState("");
   const [arbiter, setArbiter] = useState("");
+  const [fee, setFee] = useState(25);
   const [days, setDays] = useState<Record<WindowKey, number>>({ workWindow: 14, reviewWindow: 5, fixWindow: 7 });
   const { data: balance } = useQuery("balance", (source) => source.readBalance(), { enabled: mode === "practice" });
 
   const practice = mode === "practice";
-  const referee = practice ? PRACTICE_ACCOUNTS.arbiter : arbiter;
+  const referee = practice ? PRACTICE_ACCOUNTS.arbiter : playing && crew ? crewAddresses(crew).arbiter : arbiter;
   const price = Number(amount.replace(/,/g, "")) || 0;
   const short = balance !== undefined && toUsdc(price) > balance;
   const arbiterProblem = !referee
@@ -55,12 +59,13 @@ export function NewDeal() {
       "open",
       (source) =>
         source.openDeal({
-          brief: { title: title.trim(), scope: scope.trim() },
+          brief: { title: title.trim(), scope: scope.trim(), amount: String(price) },
           amount: toUsdc(price),
           arbiter: referee as Address,
           workWindow: days.workWindow * DAY,
           reviewWindow: days.reviewWindow * DAY,
           fixWindow: days.fixWindow * DAY,
+          arbiterFee: toUsdc(fee),
         }),
       "Money’s in escrow. Send the invite.",
     );
@@ -96,28 +101,18 @@ export function NewDeal() {
         </label>
         <div className="grid gap-5">
           {WINDOWS.map(({ key, label, options }) => (
-            <div key={key} role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-between gap-3">
-              <span className="font-[620]">{label}</span>
-              <span className="flex gap-1.5">
-                {options.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    role="radio"
-                    aria-checked={days[key] === option}
-                    onClick={() => setDays({ ...days, [key]: option })}
-                    className={`h-11 rounded-full px-3 font-[620] whitespace-nowrap transition active:scale-95 sm:px-4 ${
-                      days[key] === option ? "bg-bone text-ink" : "bg-bone/8 text-bone/70 hover:bg-bone/16"
-                    }`}
-                  >
-                    {option} days
-                  </button>
-                ))}
-              </span>
-            </div>
+            <Choice
+              key={key}
+              label={label}
+              options={options}
+              value={days[key]}
+              onPick={(option) => setDays({ ...days, [key]: option })}
+              format={(option) => `${option} days`}
+            />
           ))}
         </div>
-        {!practice && (
+        <Choice label="What the arbiter earns if they rule" options={FEES} value={fee} onPick={setFee} format={(option) => (option ? `$${option}` : "Nothing")} />
+        {!playing && (
           <label className="block">
             <span className="flex items-center justify-between font-[620]">
               Who rules if you can’t agree?
@@ -184,5 +179,37 @@ export function NewDeal() {
         </Button>
       </aside>
     </form>
+  );
+}
+
+interface ChoiceProps {
+  label: string;
+  options: readonly number[];
+  value: number;
+  onPick(option: number): void;
+  format(option: number): string;
+}
+
+function Choice({ label, options, value, onPick, format }: ChoiceProps) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center justify-between gap-3">
+      <span className="font-[620]">{label}</span>
+      <span className="flex gap-1.5">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            onClick={() => onPick(option)}
+            className={`h-11 rounded-full px-3 font-[620] whitespace-nowrap transition active:scale-95 sm:px-4 ${
+              value === option ? "bg-bone text-ink" : "bg-bone/8 text-bone/70 hover:bg-bone/16"
+            }`}
+          >
+            {format(option)}
+          </button>
+        ))}
+      </span>
+    </div>
   );
 }
