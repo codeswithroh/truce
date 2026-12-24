@@ -1,0 +1,11 @@
+node_modules/
+out/
+cache/
+broadcast/
+.next/
+dist/
+.env
+.env.*
+!.env.example
+.vercel
+*.tsbuildinfo
