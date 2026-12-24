@@ -1,0 +1,173 @@
+"use client";
+
+import type { Address, TruceGateway } from "@truce/sdk";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { explain } from "./errors";
+import { ensurePractice, practiceGateway, resetPractice, type PracticeRole } from "./practice";
+import { load, save } from "./storage";
+import { watchWallets, type WalletOption } from "./wallets";
+
+export type Mode = TruceGateway["mode"];
+
+export interface Notice {
+  id: number;
+  tone: "good" | "bad";
+  text: string;
+}
+
+interface Session {
+  mode: Mode;
+  setMode(mode: Mode): void;
+  role: PracticeRole;
+  setRole(role: PracticeRole): void;
+  gateway: TruceGateway | null;
+  wallets: WalletOption[];
+  connect(wallet: WalletOption): Promise<void>;
+  disconnect(): void;
+  version: number;
+  pending: string | null;
+  run<Result>(label: string, work: (gateway: TruceGateway) => Promise<Result>, done?: string): Promise<Result | undefined>;
+  skipTime(seconds: number): Promise<void>;
+  restartPractice(): Promise<void>;
+  notices: Notice[];
+  dismiss(id: number): void;
+}
+
+const SessionContext = createContext<Session | null>(null);
+const POLL_MS = 12_000;
+const NOTICE_MS = 5_500;
+let noticeId = 0;
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [mode, setModeState] = useState<Mode>("practice");
+  const [role, setRoleState] = useState<PracticeRole>("client");
+  const [practiceReady, setPracticeReady] = useState(false);
+  const [chainGateway, setChainGateway] = useState<TruceGateway | null>(null);
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [version, setVersion] = useState(0);
+  const [pending, setPending] = useState<string | null>(null);
+  const [notices, setNotices] = useState<Notice[]>([]);
+
+  const refresh = useCallback(() => setVersion((current) => current + 1), []);
+  const dismiss = useCallback((id: number) => setNotices((all) => all.filter((notice) => notice.id !== id)), []);
+  const notify = useCallback(
+    (tone: Notice["tone"], text: string) => {
+      noticeId += 1;
+      const id = noticeId;
+      setNotices([{ id, tone, text }]);
+      window.setTimeout(() => dismiss(id), NOTICE_MS);
+    },
+    [dismiss],
+  );
+
+  const connect = useCallback(
+    async (wallet: WalletOption) => {
+      setPending("connect");
+      try {
+        const { connectWallet, createWebGateway } = await import("@truce/sdk/web");
+        const account = await connectWallet(wallet.provider);
+        setChainGateway(createWebGateway(wallet.provider, account));
+        save("wallet", wallet.id);
+        wallet.provider.on("accountsChanged", ([next]: Address[]) =>
+          setChainGateway(next ? createWebGateway(wallet.provider, next) : null),
+        );
+      } catch (error) {
+        notify("bad", explain(error));
+      } finally {
+        setPending(null);
+      }
+    },
+    [notify],
+  );
+
+  useEffect(() => {
+    setModeState(load<Mode>("mode", "practice"));
+    setRoleState(load<PracticeRole>("role", "client"));
+    void ensurePractice().then(() => setPracticeReady(true));
+    const last = load<string | null>("wallet", null);
+    const stopWatching = watchWallets((wallet) => {
+      setWallets((all) => (all.some(({ id }) => id === wallet.id) ? all : [...all, wallet]));
+      if (wallet.id === last && load<Mode>("mode", "practice") === "chain") void connect(wallet);
+    });
+    window.addEventListener("storage", refresh);
+    return () => {
+      stopWatching();
+      window.removeEventListener("storage", refresh);
+    };
+  }, [connect, refresh]);
+
+  useEffect(() => {
+    if (mode !== "chain" || !chainGateway) return;
+    const timer = window.setInterval(() => document.visibilityState === "visible" && refresh(), POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [mode, chainGateway, refresh]);
+
+  const gateway = useMemo(
+    () => (mode === "chain" ? chainGateway : practiceReady ? practiceGateway(role) : null),
+    [mode, chainGateway, practiceReady, role],
+  );
+
+  const run = useCallback<Session["run"]>(
+    async (label, work, done) => {
+      if (!gateway) return undefined;
+      setPending(label);
+      try {
+        const result = await work(gateway);
+        if (done) notify("good", done);
+        refresh();
+        return result;
+      } catch (error) {
+        notify("bad", explain(error));
+        return undefined;
+      } finally {
+        setPending(null);
+      }
+    },
+    [gateway, notify, refresh],
+  );
+
+  const session = useMemo<Session>(
+    () => ({
+      mode,
+      setMode: (next) => {
+        save("mode", next);
+        setModeState(next);
+      },
+      role,
+      setRole: (next) => {
+        save("role", next);
+        setRoleState(next);
+      },
+      gateway,
+      wallets,
+      connect,
+      disconnect: () => {
+        save("wallet", null);
+        setChainGateway(null);
+      },
+      version,
+      pending,
+      run,
+      skipTime: async (seconds) => {
+        await practiceGateway(role).skipTime(seconds);
+        refresh();
+      },
+      restartPractice: async () => {
+        await resetPractice();
+        refresh();
+        notify("good", "Practice deals reset.");
+      },
+      notices,
+      dismiss,
+    }),
+    [mode, role, gateway, wallets, connect, version, pending, run, refresh, notify, notices, dismiss],
+  );
+
+  return <SessionContext value={session}>{children}</SessionContext>;
+}
+
+export function useSession() {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error("useSession needs a SessionProvider.");
+  return session;
+}

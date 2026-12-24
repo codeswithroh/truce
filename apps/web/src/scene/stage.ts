@@ -191,7 +191,7 @@ export class Stage {
     const drift = Math.sin(time * 0.7) * 0.03 * (1 - grip);
     const shake = Math.sin(time * 3.1) * 0.05 * smoothstep(clasp, 0.92, 1);
     const lift = lerp(-0.98, -0.72, grip) + shake;
-    this.hands.position.set(0, lift - (1 - hands) * 5, 0);
+    this.hands.position.set(0, lift + clamp(1 - this.wide, 0, 0.6) * 0.8 - (1 - hands) * 5, 0);
     this.hands.scale.setScalar(lerp(1.12, 1.14, grip));
     this.left.position.set(-spread + this.eased.x * 0.06, -0.14 + drift + this.eased.y * 0.05, lerp(0, 0.24, grip));
     this.right.position.set(spread + this.eased.x * 0.06, 0.12 - drift + this.eased.y * 0.05, lerp(0, -0.24, grip));
@@ -212,7 +212,7 @@ export class Stage {
     this.box.visible = sink < 0.98;
     this.box.position.set(0, boxY, -0.6);
     this.box.rotation.set(0.34, this.eased.x * 0.06 + Math.sin(time * 38) * 0.004 * heat, 0);
-    this.box.scale.setScalar(lerp(0.62, 1, clamp(this.wide, 0, 1)));
+    this.box.scale.setScalar(clamp(this.wide, 0.45, 1));
     this.box.open = lid;
     this.box.heat(heat, time);
     this.limits.forEach((card, index) => {
@@ -223,7 +223,7 @@ export class Stage {
       const arcY = 1.32 - slot * slot * 0.1;
       const hover = Math.sin(time * 0.9 + index * 1.3) * 0.07;
       card.position.set(
-        lerp(arcX, slot * 0.72 * clamp(this.wide, 0.6, 1), fall),
+        lerp(arcX, slot * 0.72 * clamp(this.wide, 0.45, 1), fall),
         lerp(lerp(6, arcY, entry) + hover * (1 - fall), boxY - 0.1, fall),
         lerp(0, -0.6 + (index % 2) * 0.3, fall),
       );

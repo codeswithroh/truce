@@ -1,38 +1,28 @@
-import { memoryStorage, ZamaSDK } from "@zama-fhe/sdk";
-import { bscTestnet as fheNetwork } from "@zama-fhe/sdk/chains";
+import { memoryStorage } from "@zama-fhe/sdk";
 import { node } from "@zama-fhe/sdk/node";
-import { createConfig } from "@zama-fhe/sdk/viem";
-import { createPublicClient, createWalletClient, fallback, http, type Hex } from "viem";
+import { createPublicClient, createWalletClient, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { ChainGateway, type TruceContracts } from "./chain-gateway";
-import { DEPLOYMENT, NETWORK, RPC_URLS } from "./networks";
-
-const transport = () => fallback(RPC_URLS.map((url) => http(url)));
+import type { TruceContracts } from "./chain-gateway";
+import { createFheGateway, rpcTransport } from "./fhe-gateway";
+import { NETWORK } from "./networks";
 
 export const createNodeClients = (privateKey: Hex) => {
   const account = privateKeyToAccount(privateKey);
   return {
     account,
-    publicClient: createPublicClient({ chain: NETWORK, transport: transport() }),
-    walletClient: createWalletClient({ account, chain: NETWORK, transport: transport() }),
+    publicClient: createPublicClient({ chain: NETWORK, transport: rpcTransport() }),
+    walletClient: createWalletClient({ account, chain: NETWORK, transport: rpcTransport() }),
   };
 };
 
-export const createNodeGateway = (privateKey: Hex, contracts: TruceContracts = DEPLOYMENT) => {
+export const createNodeGateway = (privateKey: Hex, contracts?: TruceContracts) => {
   const { account, publicClient, walletClient } = createNodeClients(privateKey);
-  const chain = { ...fheNetwork, network: RPC_URLS[0] };
-  const config = createConfig({
-    chains: [chain],
-    publicClient,
-    walletClient,
-    storage: memoryStorage,
-    relayers: { [chain.id]: node() },
-  });
-  return new ChainGateway({
-    sdk: new ZamaSDK(config),
-    publicClient,
-    walletClient,
+  return createFheGateway({
     account: account.address,
+    publicClient,
+    walletClient,
+    relayer: node(),
+    storage: memoryStorage,
     contracts,
   });
 };

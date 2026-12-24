@@ -26,6 +26,7 @@ interface PracticeVault {
   ceilings: Limits | null;
   floors: Limits | null;
   sealedEnding: Ending | null;
+  disclosedTo: Address[];
 }
 
 export interface PracticeState {
@@ -84,8 +85,13 @@ export class PracticeGateway implements TruceGateway {
   async readAmount(dealId: number, field: AmountField): Promise<bigint> {
     const state = this.store.read();
     const role = roleOf(this.find(state, dealId), this.account);
-    if (role !== "client" && role !== "freelancer") throw new Error("Only the two parties can read this amount.");
-    return state.vaults[dealId]![field];
+    const vault = state.vaults[dealId]!;
+    const canRead =
+      role === "client" ||
+      role === "freelancer" ||
+      vault.disclosedTo.some((viewer) => isAddressEqual(viewer, this.account));
+    if (!canRead) throw new Error("This amount is sealed from you.");
+    return vault[field];
   }
 
   async readOwnLimits(dealId: number): Promise<Limits> {
@@ -123,7 +129,7 @@ export class PracticeGateway implements TruceGateway {
         history: [],
       };
       state.deals.push(deal);
-      state.vaults[dealId] = { pot: amount, award: 0n, ceilings: null, floors: null, sealedEnding: null };
+      state.vaults[dealId] = { pot: amount, award: 0n, ceilings: null, floors: null, sealedEnding: null, disclosedTo: [] };
       this.credit(state, this.account, -amount);
       this.record(state, deal, "open");
       return { dealId, secret };
@@ -226,8 +232,10 @@ export class PracticeGateway implements TruceGateway {
     this.act(dealId, "split", (state, deal) => this.applyRuling(state, deal, 50));
   }
 
-  async discloseAmount(dealId: number, _viewer: Address): Promise<void> {
-    this.act(dealId, "disclose", () => undefined);
+  async discloseAmount(dealId: number, viewer: Address): Promise<void> {
+    this.act(dealId, "disclose", (_state, _deal, vault) => {
+      vault.disclosedTo.push(viewer);
+    });
   }
 
   async skipTime(seconds: number): Promise<void> {

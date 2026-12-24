@@ -32,7 +32,7 @@ export function Sealed({ value, className = "", label = "Sealed value" }: Sealed
     const draw = (now: number) => {
       const progress = Math.min((now - startedAt) / REVEAL_MS, 1);
       const coverage = open ? 1 - progress : 1;
-      if (now - last > FRAME_MS || progress < 1) {
+      if (open || now - last > FRAME_MS) {
         last = now;
         context.clearRect(0, 0, columns, rows);
         context.fillStyle = color;
