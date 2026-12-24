@@ -2,7 +2,7 @@
 pragma solidity ^0.8.27;
 
 import {TestFhevm, EncryptedInput} from "@fhevm/forge/TestFhevm.sol";
-import {euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {euint64, euint256, externalEuint64, externalEuint256} from "@fhevm/solidity/lib/FHE.sol";
 import {Truce} from "../src/Truce.sol";
 import {TestUSDC} from "../src/mocks/TestUSDC.sol";
 import {TestConfidentialUSDC} from "../src/mocks/TestConfidentialUSDC.sol";
@@ -57,9 +57,13 @@ abstract contract TruceFixture is TestFhevm {
 
     function _start(uint64 amount) internal returns (uint256 id) {
         id = _open(amount);
-        bytes memory signature = _signInvite(id, freelancer);
-        vm.prank(freelancer);
-        truce.joinDeal(id, signature);
+        _join(id, freelancer, _signInvite(id, freelancer));
+    }
+
+    function _join(uint256 id, address account, bytes memory signature) internal {
+        (externalEuint256 key, bytes memory proof) = encryptUint256(inviteKey, address(truce), account);
+        vm.prank(account);
+        truce.joinDeal(id, signature, key, proof);
     }
 
     function _deliver(uint256 id) internal {
@@ -140,6 +144,14 @@ abstract contract TruceFixture is TestFhevm {
     function _assertHidden(euint64 handle, string memory account) internal {
         vm.expectRevert();
         this.decryptAs(handle, account);
+    }
+
+    function joinAs(uint256 id, address account, bytes memory signature) external {
+        _join(id, account, signature);
+    }
+
+    function readCaseKeyAs(uint256 id, string memory account) external returns (uint256) {
+        return decrypt(truce.getCaseKey(id), address(truce), account);
     }
 
     function decryptAs(euint64 handle, string memory account) external returns (uint64) {

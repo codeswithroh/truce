@@ -329,6 +329,25 @@ export const truceAbi = [
   },
   {
     "type": "function",
+    "name": "getCaseKey",
+    "inputs": [
+      {
+        "name": "dealId",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "euint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "getDeal",
     "inputs": [
       {
@@ -562,6 +581,16 @@ export const truceAbi = [
       },
       {
         "name": "inviteSignature",
+        "type": "bytes",
+        "internalType": "bytes"
+      },
+      {
+        "name": "sealedKey",
+        "type": "bytes32",
+        "internalType": "externalEuint256"
+      },
+      {
+        "name": "inputProof",
         "type": "bytes",
         "internalType": "bytes"
       }

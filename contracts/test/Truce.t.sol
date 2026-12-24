@@ -96,6 +96,11 @@ contract TruceTest is TruceFixture {
         truce.addNote(id, bytes("early"));
 
         id = _dispute(POT);
+        vm.prank(arbiter);
+        vm.expectRevert(abi.encodeWithSelector(Truce.NotAllowed.selector, arbiter));
+        truce.addNote(id, bytes("too soon"));
+        _failAllRounds(id);
+
         address[3] memory people = [client, freelancer, arbiter];
         for (uint256 i = 0; i < people.length; i++) {
             vm.prank(people[i]);
@@ -110,6 +115,19 @@ contract TruceTest is TruceFixture {
         assertTrue(notes[0].isDelivery);
         assertFalse(notes[3].isDelivery);
         assertEq(notes[3].author, arbiter);
+    }
+
+    function test_arbiterGetsTheCaseKeyOnlyWhenTheCaseArrives() public {
+        uint256 id = _dispute(POT);
+        assertEq(this.readCaseKeyAs(id, "client"), inviteKey);
+        assertEq(this.readCaseKeyAs(id, "freelancer"), inviteKey);
+        vm.expectRevert();
+        this.readCaseKeyAs(id, "arbiter");
+
+        _failAllRounds(id);
+        assertEq(this.readCaseKeyAs(id, "arbiter"), inviteKey);
+        vm.expectRevert();
+        this.readCaseKeyAs(id, "stranger");
     }
 
     function test_emptyAndOversizedNotesAreRefused() public {
@@ -292,9 +310,8 @@ contract TruceTest is TruceFixture {
     function test_inviteIsBoundToOneWallet() public {
         uint256 id = _open(POT);
         bytes memory signature = _signInvite(id, freelancer);
-        vm.prank(stranger);
         vm.expectRevert(Truce.InvalidInvite.selector);
-        truce.joinDeal(id, signature);
+        this.joinAs(id, stranger, signature);
     }
 
     function test_historyAndIndexesNeedNoIndexer() public {

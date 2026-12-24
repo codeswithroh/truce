@@ -10,7 +10,7 @@
 **Escrow for freelance work, with a way to settle a fight without showing your number.**
 
 [![Live app](https://img.shields.io/badge/live-truce--escrow.vercel.app-ff6b3d?style=flat-square)](https://truce-escrow.vercel.app)
-[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3#code)
+[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0xd134cacfb1bb55769ff4f7254def418c6f8c5c82#code)
 [![Built with Zama](https://img.shields.io/badge/built_with-Zama_Protocol-f1ebe1?style=flat-square)](https://docs.zama.org)
 [![Checks](https://img.shields.io/github/actions/workflow/status/codeswithroh/truce/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/codeswithroh/truce/actions/workflows/checks.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-0b0a0a?style=flat-square)](LICENSE)
@@ -63,7 +63,7 @@ Settling with sealed numbers is an old idea. By September 2005, [New York City h
 
 If nothing overlaps, the round reveals "no deal" and both sides may try again. After three rounds the arbiter both sides agreed to steps in. They read the sealed case file and split the pot by whole percent, without seeing how much is in it. They earn a flat fee, set when the deal opens, and only if they rule.
 
-The case file lives on chain. The delivery link and any notes from either side or the arbiter are encrypted with the key in the invite link before they are stored. Every stage has a deadline, and nobody can freeze the money by going quiet.
+The case file lives on chain. The delivery link and any notes are encrypted before they are stored. Their key is on chain too, as an `euint256` that the two sides can open from any device. The arbiter's wallet is given access in the same transaction that sends them the case, and not before. Every stage has a deadline, and nobody can freeze the money by going quiet.
 
 ```mermaid
 stateDiagram-v2
@@ -92,7 +92,7 @@ stateDiagram-v2
 | Client's three limits | Opens | Sealed | Sealed | Sealed |
 | Freelancer's three limits | Sealed | Opens | Sealed | Sealed |
 | Settled amount | Opens | Opens | Sealed | Sealed |
-| Job, delivery link and notes | Opens | Opens | With the arbiter link | Sealed |
+| Job, delivery link and notes | Opens | Opens | Once the dispute reaches them | Sealed |
 | Winning ending, or no deal | Public | Public | Public | Public |
 | Wallet addresses, times, ruling percent, arbiter's fee | Public | Public | Public | Public |
 
@@ -113,6 +113,7 @@ Take the encryption away and the product breaks. The first person to type a limi
 | Reveal the ending and nothing else | `makePubliclyDecryptable` on one `euint8`, checked on chain with `FHE.checkSignatures` |
 | Let an arbiter split a pot they can't see | `FHE.mulDiv` on the encrypted pot with a public percent |
 | Pay that arbiter without checking the pot | `FHE.min` and `FHE.sub` cap the fee at whatever is there |
+| Hand over a case file at the right moment | The file's key is an `euint256`. `FHE.allow` adds the arbiter when round 3 fails |
 | Give each value its own readers | `FHE.allow` per wallet, per value |
 | Move the money without printing the amount | ERC-7984 cUSDC through `confidentialTransferAndCall` |
 
@@ -120,11 +121,11 @@ A commit and reveal scheme would show both limits at the end. A zero-knowledge p
 
 ## Proof on testnet
 
-The contract runs on BSC testnet at [`0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3`](https://testnet.bscscan.com/address/0xc938b6b0eaada8313fb4e3a0e4cb09acecc462c3) against Zama's test cUSDC.
+The contract runs on BSC testnet at [`0xd134cacfb1bb55769ff4f7254def418c6f8c5c82`](https://testnet.bscscan.com/address/0xd134cacfb1bb55769ff4f7254def418c6f8c5c82) against Zama's test cUSDC.
 
-- **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,118.36. The arbiter's wallet asked to open the amount and was refused. [The front page](https://truce-escrow.vercel.app/#strangers) lets you try the same with a wallet made on the spot.
-- **Deal 2** was played in the browser by one person holding all three wallets. It went through three failed rounds, a case note and a ruling with a $25 fee in about three minutes.
-- **Deal 3** is [open to look around](https://truce-escrow.vercel.app/app/deal/3?net=testnet#7a4f88bcc9115c357d466bc42dfd4efae6a6e07a455f6e018f1e3496cbb68d4d), no wallet needed. It took two rounds. You can read the job and the notes, because that link carries the case key, and you still can't open the amount.
+- **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,271.48. The arbiter's wallet asked to open the amount and was refused. [The front page](https://truce-escrow.vercel.app/#strangers) lets you try the same with a wallet made on the spot.
+- **Deal 2** was played in the browser by one person holding all three wallets. It went through three failed rounds, a ruling with a $25 fee, and an arbiter who opened the case with the key from the contract, in about three minutes.
+- **Deal 3** is [open to look around](https://truce-escrow.vercel.app/app/deal/3?net=testnet#28ac4b792430fdb2667578e2c6ea95581a8c7bbce24758b777e27f9e0fcf821f), no wallet needed. It took two rounds. You can read the job and the notes, because its key is in that link, and you still can't open the amount.
 - Sealing three limits took 10 to 11 seconds and opening a result about 12, measured from a script on testnet.
 - The comparison uses 5.76M of the 20M compute units Zama allows per transaction.
 
@@ -190,7 +191,7 @@ pnpm test
 pnpm typecheck
 ```
 
-32 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 12 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
+33 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 13 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
 
 ## Path to mainnet
 

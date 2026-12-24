@@ -8,7 +8,7 @@ import { isAddress, isAddressEqual, type Address } from "viem";
 import { Button } from "@/components/button";
 import { DitherSpheres } from "@/components/dither-spheres";
 import { crewAddresses } from "@/session/crew";
-import { writeNotes } from "@/session/notes";
+import { keepCaseKey } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { useQuery } from "@/session/use-query";
 
@@ -70,7 +70,7 @@ export function NewDeal() {
       "Money’s in escrow. Send the invite.",
     );
     if (!opened) return;
-    writeNotes(mode, opened.dealId, { secret: opened.secret });
+    keepCaseKey(mode, opened.dealId, opened.secret);
     router.push(`/app/deal/${opened.dealId}`);
   };
 

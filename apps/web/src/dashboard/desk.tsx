@@ -108,7 +108,7 @@ export function Desk() {
 }
 
 function DealCard({ deal, role, urgent, now }: { deal: Deal; role: Role; urgent: boolean; now: number }) {
-  const { data: brief, loading } = useBrief(deal);
+  const { data: brief, loading } = useBrief(deal, role);
   const step = trackPosition(deal);
   return (
     <Link

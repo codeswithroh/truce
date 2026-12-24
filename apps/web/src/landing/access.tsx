@@ -34,7 +34,7 @@ const SECRETS: { label: string; value: string; readers: Viewer[] }[] = [
   { label: "Deal amount", value: "$4,200", readers: PARTIES },
   { label: "Client’s limits", value: "$2.6k $0.4k $3.4k", readers: ["client"] },
   { label: "Freelancer’s limits", value: "$2.9k $0.7k $2.7k", readers: ["freelancer"] },
-  { label: "Settled amount", value: "$3,118.36", readers: PARTIES },
+  { label: "Settled amount", value: "$3,271.48", readers: PARTIES },
   { label: "Which ending won", value: "Fix and finish", readers: EVERYONE },
   { label: "Wallets and dates", value: "Public", readers: EVERYONE },
 ];
@@ -119,7 +119,7 @@ function RulingTile() {
         <Scales weight="duotone" size={34} />
         <h3 className="mt-4 text-2xl font-[680] tracking-tight">Three rounds, then a ruling.</h3>
         <p className="mt-2 leading-snug text-ink/75">
-          Both sides agreed on the arbiter. They read the sealed case notes and split the pot by percent for a flat fee. The amount stays sealed from them.
+          Both sides agreed on the arbiter. The contract hands them the sealed case file only now, and they split the pot by percent for a flat fee. The amount stays sealed from them.
         </p>
       </div>
       <div>

@@ -4,14 +4,14 @@ import { ArrowRight, Check, CopySimple, X } from "@phosphor-icons/react";
 import { invitePath, type Deal } from "@truce/sdk";
 import Link from "next/link";
 import { Button } from "@/components/button";
-import { readNotes } from "@/session/notes";
+import { readCaseKey } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { useCopy } from "@/session/use-copy";
 
 export function InvitePanel({ deal }: { deal: Deal }) {
   const { mode, run, pending, setRole, playing } = useSession();
   const { copied, copy } = useCopy();
-  const { secret } = readNotes(mode, deal.id);
+  const secret = readCaseKey(mode, deal.id, "client");
   const path = secret ? invitePath(deal.id, secret, mode) : null;
 
   return (

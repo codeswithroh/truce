@@ -92,6 +92,7 @@ export interface TruceGateway {
   getDeal(dealId: number): Promise<Deal>;
   readBalance(): Promise<bigint>;
   readAmount(dealId: number, field: AmountField): Promise<bigint>;
+  readCaseKey(dealId: number): Promise<Hex>;
   readOwnLimits(dealId: number): Promise<Limits>;
   addTestFunds(amount: bigint): Promise<void>;
   openDeal(draft: DealDraft): Promise<OpenedDeal>;

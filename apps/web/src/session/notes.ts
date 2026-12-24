@@ -1,26 +1,22 @@
-import type { Address, Brief, Deal, Hex, TruceGateway } from "@truce/sdk";
+import type { Address, Brief, Deal, Hex, Role, TruceGateway } from "@truce/sdk";
 import { DEPLOYMENT, openBrief, openText } from "@truce/sdk";
 import { load, save } from "./storage";
-
-export interface DealNotes {
-  secret?: Hex;
-}
 
 type Mode = TruceGateway["mode"];
 
 const PLACE: Record<Mode, string> = { practice: "practice", chain: `chain:${DEPLOYMENT.truce.toLowerCase()}` };
 
-const keyFor = (mode: Mode, dealId: number) => `${PLACE[mode]}:notes:${dealId}`;
+const keyFor = (mode: Mode, dealId: number, role: Role) =>
+  `${PLACE[mode]}:${role === "arbiter" ? "arbiter-key" : "case-key"}:${dealId}`;
 
-export const readNotes = (mode: Mode, dealId: number) => load<DealNotes>(keyFor(mode, dealId), {});
+export const readCaseKey = (mode: Mode, dealId: number, role: Role): Hex | null =>
+  load<Hex | null>(keyFor(mode, dealId, role), null);
 
-export const writeNotes = (mode: Mode, dealId: number, notes: DealNotes) =>
-  save(keyFor(mode, dealId), { ...readNotes(mode, dealId), ...notes });
+export const keepCaseKey = (mode: Mode, dealId: number, secret: Hex, role: Role = "visitor") =>
+  save(keyFor(mode, dealId, role), secret);
 
-export const readBrief = async (mode: Mode, deal: Deal): Promise<Brief | null> => {
-  const { secret } = readNotes(mode, deal.id);
-  return secret ? openBrief(deal.sealedBrief, secret).catch(() => null) : null;
-};
+export const readBrief = async (deal: Deal, secret: Hex | null): Promise<Brief | null> =>
+  secret ? openBrief(deal.sealedBrief, secret).catch(() => null) : null;
 
 export interface CaseEntry {
   author: Address;
@@ -29,12 +25,10 @@ export interface CaseEntry {
   text: string | null;
 }
 
-export const readCase = async (mode: Mode, deal: Deal): Promise<CaseEntry[]> => {
-  const { secret } = readNotes(mode, deal.id);
-  return Promise.all(
+export const readCase = (deal: Deal, secret: Hex | null): Promise<CaseEntry[]> =>
+  Promise.all(
     deal.notes.map(async ({ sealedText, ...entry }) => ({
       ...entry,
       text: secret ? await openText(sealedText, secret).catch(() => null) : null,
     })),
   );
-};

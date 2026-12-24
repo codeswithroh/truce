@@ -55,9 +55,8 @@ The key file holds a test wallet's private key. Use a wallet made for the agent,
 | `open_deal` | Client | Funds a deal, returns the invite link |
 | `join_deal` | Freelancer | Takes the job from its link |
 | `deliver_work` | Freelancer | Hands the work in and seals its link into the case file |
-| `open_case` | Arbiter | Takes the case from the link a party sent |
-| `read_case` | All three | Reads the job, the delivery and the notes |
-| `add_note` | All three | Seals a note into the case file |
+| `read_case` | All three | Reads the delivery and the notes. An arbiter can once the dispute reaches them |
+| `add_note` | Both sides, and the arbiter while ruling | Seals a note into the case file |
 | `release_payment`, `cancel_deal` | Client | Pays in full, or cancels before anyone joins |
 | `refund_client` | Freelancer | Gives the full amount back |
 | `open_dispute` | Either side | Starts round 1 |

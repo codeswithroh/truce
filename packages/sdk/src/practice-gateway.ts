@@ -1,7 +1,7 @@
 import { isAddressEqual, type Address, type Hex } from "viem";
 import { createInviteSecret, inviteAddress, sealBrief, sealText } from "./invite";
 import { SHORT_BALANCE, toUsdc } from "./money";
-import { availableActions, drawWeight, hasSealed, MAX_ROUNDS, roleOf, settle, WINDOWS, type Action } from "./rules";
+import { availableActions, drawWeight, hasSealed, holdsCaseKey, MAX_ROUNDS, roleOf, settle, WINDOWS, type Action } from "./rules";
 import type {
   AmountField,
   Deal,
@@ -21,6 +21,7 @@ export const PRACTICE_ACCOUNTS: Record<Exclude<Role, "visitor">, Address> = {
 };
 
 interface PracticeVault {
+  caseKey: Hex | null;
   pot: bigint;
   award: bigint;
   ceilings: Limits | null;
@@ -94,6 +95,14 @@ export class PracticeGateway implements TruceGateway {
     return vault[field];
   }
 
+  async readCaseKey(dealId: number): Promise<Hex> {
+    const state = this.store.read();
+    const deal = this.find(state, dealId);
+    const { caseKey } = state.vaults[dealId]!;
+    if (!caseKey || !holdsCaseKey(deal, roleOf(deal, this.account))) throw new Error("This case is sealed from you.");
+    return caseKey;
+  }
+
   async readOwnLimits(dealId: number): Promise<Limits> {
     const state = this.store.read();
     const role = roleOf(this.find(state, dealId), this.account);
@@ -129,7 +138,7 @@ export class PracticeGateway implements TruceGateway {
         history: [],
       };
       state.deals.push(deal);
-      state.vaults[dealId] = { pot: amount, award: 0n, ceilings: null, floors: null, sealedEnding: null, disclosedTo: [] };
+      state.vaults[dealId] = { caseKey: null, pot: amount, award: 0n, ceilings: null, floors: null, sealedEnding: null, disclosedTo: [] };
       this.credit(state, this.account, -amount);
       this.record(state, deal, "open");
       return { dealId, secret };
@@ -137,9 +146,10 @@ export class PracticeGateway implements TruceGateway {
   }
 
   async joinDeal(dealId: number, secret: Hex): Promise<void> {
-    this.act(dealId, "join", (state, deal) => {
+    this.act(dealId, "join", (state, deal, vault) => {
       if (!isAddressEqual(inviteAddress(secret), deal.terms.invite)) throw new Error("This invite is not valid.");
       deal.freelancer = this.account;
+      vault.caseKey = secret;
       this.enter(state, deal, "working", deal.terms.workWindow);
     });
   }

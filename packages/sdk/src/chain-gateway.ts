@@ -1,6 +1,7 @@
 import type { ZamaSDK } from "@zama-fhe/sdk";
 import {
   encodeAbiParameters,
+  numberToHex,
   getContract,
   parseEventLogs,
   zeroAddress,
@@ -125,6 +126,11 @@ export class ChainGateway implements TruceGateway {
     return this.decrypt(deal[field], this.options.contracts.truce);
   }
 
+  async readCaseKey(dealId: number): Promise<Hex> {
+    const handle = await this.contract.read.getCaseKey([BigInt(dealId)]);
+    return numberToHex(await this.decrypt(handle, this.options.contracts.truce), { size: 32 });
+  }
+
   async readOwnLimits(dealId: number): Promise<Limits> {
     const [[ceilings, floors], deal] = await Promise.all([
       this.contract.read.getLimits([BigInt(dealId)]),
@@ -181,14 +187,18 @@ export class ChainGateway implements TruceGateway {
   }
 
   async joinDeal(dealId: number, secret: Hex): Promise<void> {
-    const signature = await signJoin({
-      secret,
-      dealId,
-      freelancer: this.account,
-      truce: this.options.contracts.truce,
-      chainId: await this.options.publicClient.getChainId(),
-    });
-    await this.write("joinDeal", [BigInt(dealId), signature]);
+    const { sdk, publicClient, contracts } = this.options;
+    const [signature, sealedKey] = await Promise.all([
+      publicClient
+        .getChainId()
+        .then((chainId) => signJoin({ secret, dealId, freelancer: this.account, truce: contracts.truce, chainId })),
+      sdk.encrypt({
+        values: [{ value: BigInt(secret), type: "euint256" }],
+        contractAddress: contracts.truce,
+        userAddress: this.account,
+      }),
+    ]);
+    await this.write("joinDeal", [BigInt(dealId), signature, sealedKey.encryptedValues[0]!, sealedKey.inputProof]);
   }
 
   cancelDeal = (dealId: number) => this.write("cancelDeal", [BigInt(dealId)]);

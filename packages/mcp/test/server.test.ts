@@ -1,21 +1,21 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { casePath, emptyPracticeState, PRACTICE_ACCOUNTS, PracticeGateway, toUsdc, type PracticeState } from "@truce/sdk";
+import { emptyPracticeState, PRACTICE_ACCOUNTS, PracticeGateway, toUsdc, type PracticeState } from "@truce/sdk";
 import { beforeEach, describe, expect, it } from "vitest";
 import { memoryNotes } from "../src/notes";
 import { limitsFor, type Policy } from "../src/policy";
 import { createServer } from "../src/server";
 
 const GENEROUS: Policy = { clientKeepsWork: 61, freelancerKeepsWork: 23, fixAndFinish: 87, loosenPerRound: 0 };
+const STUBBORN: Policy = { clientKeepsWork: 1, freelancerKeepsWork: 1, fixAndFinish: 1, loosenPerRound: 0 };
 const FLEXIBLE: Policy = { clientKeepsWork: 57, freelancerKeepsWork: 19, fixAndFinish: 53, loosenPerRound: 0 };
 
 type Role = keyof typeof PRACTICE_ACCOUNTS;
 
 const connect = async (store: { read(): PracticeState; write(state: PracticeState): void }, role: Role, policy: Policy) => {
-  const notes = memoryNotes();
   const server = createServer({
     gateway: new PracticeGateway(store, PRACTICE_ACCOUNTS[role]),
-    notes,
+    notes: memoryNotes(),
     readPolicy: () => policy,
     appUrl: "https://truce.test",
   });
@@ -34,7 +34,7 @@ const connect = async (store: { read(): PracticeState; write(state: PracticeStat
       return text;
     }
   };
-  return { call, transcript, client, notes };
+  return { call, transcript, client };
 };
 
 describe("truce mcp server", () => {
@@ -50,8 +50,8 @@ describe("truce mcp server", () => {
     };
   });
 
-  const disputed = async () => {
-    const client = await connect(store, "client", GENEROUS);
+  const disputed = async (clientPolicy = GENEROUS) => {
+    const client = await connect(store, "client", clientPolicy);
     const freelancer = await connect(store, "freelancer", FLEXIBLE);
     const { dealId, inviteLink } = await client.call("open_deal", {
       title: "Scrape and clean 400 listings",
@@ -83,12 +83,15 @@ describe("truce mcp server", () => {
   });
 
   it("gives the arbiter the case but never the amount", async () => {
-    const { client, dealId } = await disputed();
+    const { client, freelancer, dealId } = await disputed(STUBBORN);
     const arbiter = await connect(store, "arbiter", GENEROUS);
     await client.call("add_note", { dealId, text: "Half the rows are duplicates." });
-    await expect(arbiter.call("read_case", { dealId })).rejects.toThrow("invite key");
-    const secret = client.notes.secretFor(dealId)!;
-    await arbiter.call("open_case", { caseLink: `https://truce.test${casePath(dealId, secret)}` });
+    await expect(arbiter.call("read_case", { dealId })).rejects.toThrow("sealed from you");
+    for (let round = 0; round < 3; round++) {
+      await client.call("seal_limits", { dealId });
+      await freelancer.call("seal_limits", { dealId });
+      await client.call("resolve_round", { dealId });
+    }
     const file = await arbiter.call("read_case", { dealId });
     expect(file.map((entry: { kind: string }) => entry.kind)).toEqual(["delivery", "note"]);
     await expect(arbiter.call("read_amount", { dealId })).rejects.toThrow("sealed from you");

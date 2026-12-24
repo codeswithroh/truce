@@ -1,13 +1,29 @@
 "use client";
 
-import { roleOf, type Deal } from "@truce/sdk";
-import { readBrief } from "@/session/notes";
+import { holdsCaseKey, roleOf, type Deal, type Role } from "@truce/sdk";
+import { useEffect } from "react";
+import { keepCaseKey, readBrief, readCaseKey } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { useQuery } from "@/session/use-query";
 
-export const useBrief = (deal: Deal | undefined) => {
+export const useBrief = (deal: Deal, role: Role) => {
   const { mode } = useSession();
-  return useQuery(`brief:${deal?.id}`, () => readBrief(mode, deal!), { enabled: deal !== undefined });
+  const secret = readCaseKey(mode, deal.id, role);
+  return useQuery(`brief:${deal.id}:${secret !== null}`, () => readBrief(deal, secret));
+};
+
+export const useCaseKey = (deal: Deal, role: Role) => {
+  const { mode, run, pending, playing } = useSession();
+  const secret = readCaseKey(mode, deal.id, role);
+  const canUnlock = secret === null && holdsCaseKey(deal, role);
+  const unlock = () =>
+    run("unlock", async (gateway) => keepCaseKey(mode, deal.id, await gateway.readCaseKey(deal.id), role));
+
+  useEffect(() => {
+    if (canUnlock && playing) void unlock();
+  }, [canUnlock, playing]);
+
+  return { secret, canUnlock, unlock, unlocking: pending === "unlock" };
 };
 
 export const useDeal = (dealId: number) => {

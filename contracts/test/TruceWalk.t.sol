@@ -59,9 +59,7 @@ contract TruceWalkTest is TruceFixture {
     }
 
     function _tryJoin(uint256 id) private {
-        bytes memory signature = _signInvite(id, freelancer);
-        vm.prank(freelancer);
-        try truce.joinDeal(id, signature) {} catch {}
+        try this.joinAs(id, freelancer, _signInvite(id, freelancer)) {} catch {}
     }
 
     function _trySeal(uint256 id, address actor) private {

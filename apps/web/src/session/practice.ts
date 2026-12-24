@@ -10,9 +10,9 @@ import {
   type Role,
 } from "@truce/sdk";
 import { load, save } from "./storage";
-import { writeNotes } from "./notes";
+import { keepCaseKey } from "./notes";
 
-const KEY = "practice:state:2";
+const KEY = "practice:state:3";
 const DAY = 86_400;
 
 export type PracticeRole = Exclude<Role, "visitor">;
@@ -61,7 +61,7 @@ export const ensurePractice = async () => {
       fixWindow: 7 * DAY,
       arbiterFee: toUsdc(25),
     });
-    writeNotes("practice", dealId, { secret });
+    keepCaseKey("practice", dealId, secret);
     if (until === "open") continue;
     await freelancer.joinDeal(dealId, secret);
     await freelancer.deliver(dealId, DELIVERY, secret);

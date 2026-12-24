@@ -61,6 +61,11 @@ export function roleOf(deal: Deal, account: Address): Role {
   return "visitor";
 }
 
+export const holdsCaseKey = (deal: Deal, role: Role): boolean => {
+  if (role === "arbiter") return deal.history.some(({ status }) => status === "ruling");
+  return role !== "visitor" && deal.freelancer !== null;
+};
+
 export const hasSealed = (deal: Deal, role: Role): boolean =>
   (role === "client" && deal.clientSealed) || (role === "freelancer" && deal.freelancerSealed);
 
@@ -85,7 +90,7 @@ export function availableActions(deal: Deal, role: Role, now: number): Action[] 
     ],
   };
   const disclosure: Action[] = isParty && deal.status !== "open" ? ["disclose"] : [];
-  const canNote = role !== "visitor" && deal.status !== "open" && !isClosed(deal.status);
+  const canNote = deal.status !== "open" && !isClosed(deal.status) && (isParty || (role === "arbiter" && deal.status === "ruling"));
   return [...(byStatus[deal.status] ?? []), ...disclosure, ...(canNote ? (["note"] as const) : [])];
 }
 

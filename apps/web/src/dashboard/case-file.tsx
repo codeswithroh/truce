@@ -1,15 +1,15 @@
 "use client";
 
-import { ArrowUpRight, Check, Gavel, PaperPlaneRight } from "@phosphor-icons/react";
-import { availableActions, casePath, roleOf, type Deal, type Role } from "@truce/sdk";
+import { ArrowUpRight, LockKeyOpen, PaperPlaneRight } from "@phosphor-icons/react";
+import { availableActions, roleOf, type Deal, type Role } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { Sealed } from "@/components/sealed";
-import { readCase, readNotes, type CaseEntry } from "@/session/notes";
+import { readCase, type CaseEntry } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
-import { useCopy } from "@/session/use-copy";
 import { useQuery } from "@/session/use-query";
+import { useCaseKey } from "./use-deal";
 
 const BUBBLES: Record<Role, string> = {
   client: "mr-auto rounded-bl-md bg-client text-ink",
@@ -21,14 +21,13 @@ const BUBBLES: Record<Role, string> = {
 const linkIn = (text: string) => (/^https?:\/\/\S+$/i.test(text) ? text : null);
 
 export function CaseFile({ deal, role, now }: { deal: Deal; role: Role; now: number }) {
-  const { mode, run, pending } = useSession();
-  const { data: entries } = useQuery(`case:${deal.id}:${deal.notes.length}`, () => readCase(mode, deal));
-  const { secret } = readNotes(mode, deal.id);
-  const { copied, copy } = useCopy();
+  const { run, pending } = useSession();
+  const { secret, canUnlock, unlock, unlocking } = useCaseKey(deal, role);
+  const { data: entries } = useQuery(`case:${deal.id}:${deal.notes.length}:${secret !== null}`, () => readCase(deal, secret));
   const [text, setText] = useState("");
-  const canWrite = secret !== undefined && availableActions(deal, role, now).includes("note");
+  const canWrite = secret !== null && availableActions(deal, role, now).includes("note");
   const party = role === "client" || role === "freelancer";
-  if (!deal.notes.length && !canWrite) return null;
+  if (!deal.notes.length && !canWrite && !canUnlock) return null;
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
@@ -44,16 +43,17 @@ export function CaseFile({ deal, role, now }: { deal: Deal; role: Role; now: num
     <div className="rounded-3xl bg-coal p-5">
       <span className="flex items-center justify-between gap-3">
         <span className="font-[640]">Case file</span>
-        {party && secret && (
+        {canUnlock && (
           <Button
             look="quiet"
-            icon={copied ? Check : Gavel}
-            tip="Copy a link that lets the arbiter read the job and these notes. It never shows the amount"
+            icon={LockKeyOpen}
+            busy={unlocking}
+            tip="The contract keeps the key encrypted for you. Open it with a wallet signature, no gas"
             tipSide="top"
-            onClick={() => copy(`${window.location.origin}${casePath(deal.id, secret, mode)}`)}
+            onClick={unlock}
             className="h-9 !text-sm"
           >
-            {copied ? "Copied" : "Arbiter link"}
+            {unlocking ? "Opening" : "Open it"}
           </Button>
         )}
       </span>

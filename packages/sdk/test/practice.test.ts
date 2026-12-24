@@ -138,6 +138,16 @@ describe("practice mode", () => {
     expect((await as("client").getDeal(dealId)).status).toBe("ruling");
   });
 
+  it("hands the arbiter the case key only when the case arrives", async () => {
+    const { dealId, secret } = await startDispute();
+    expect(await as("client").readCaseKey(dealId)).toBe(secret);
+    expect(await as("freelancer").readCaseKey(dealId)).toBe(secret);
+    await expect(as("arbiter").readCaseKey(dealId)).rejects.toThrow("sealed from you");
+    await expect(as("arbiter").addNote(dealId, "Too soon", secret)).rejects.toThrow("not available");
+    for (let round = 0; round < 3; round++) await playRound(dealId, limits(0, 0, 0), limits(9000, 9000, 9000));
+    expect(await as("arbiter").readCaseKey(dealId)).toBe(secret);
+  });
+
   it("opens the brief only with the invite secret", async () => {
     const { dealId, secret } = await startDispute();
     const { sealedBrief } = await as("freelancer").getDeal(dealId);

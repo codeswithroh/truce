@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.27;
 
-import {FHE, ebool, euint8, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
+import {FHE, ebool, euint8, euint64, euint256, externalEuint64, externalEuint256} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaMultiChainConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 import {IERC7984} from "@openzeppelin/confidential-contracts/interfaces/IERC7984.sol";
 import {IERC7984Receiver} from "@openzeppelin/confidential-contracts/interfaces/IERC7984Receiver.sol";
@@ -86,6 +86,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     mapping(uint256 dealId => Deal) private _deals;
     mapping(uint256 dealId => euint64[ENDINGS]) private _ceilings;
     mapping(uint256 dealId => euint64[ENDINGS]) private _floors;
+    mapping(uint256 dealId => euint256) private _caseKeys;
     mapping(uint256 dealId => bytes) private _briefs;
     mapping(uint256 dealId => Moment[]) private _history;
     mapping(uint256 dealId => Note[]) private _notes;
@@ -157,12 +158,18 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         FHE.allowTransient(accepted, msg.sender);
     }
 
-    function joinDeal(uint256 dealId, bytes calldata inviteSignature) external inStatus(dealId, Status.Open) {
+    function joinDeal(
+        uint256 dealId,
+        bytes calldata inviteSignature,
+        externalEuint256 sealedKey,
+        bytes calldata inputProof
+    ) external inStatus(dealId, Status.Open) {
         Deal storage deal = _deals[dealId];
         require(msg.sender != deal.client && msg.sender != deal.terms.arbiter, NotAllowed(msg.sender));
         require(ECDSA.recover(joinDigest(dealId, msg.sender), inviteSignature) == deal.terms.invite, InvalidInvite());
         deal.freelancer = msg.sender;
         FHE.allow(deal.pot, msg.sender);
+        _storeCaseKey(dealId, FHE.fromExternal(sealedKey, inputProof));
         _dealsOf[msg.sender].push(dealId);
         _enter(dealId, Status.Working, deal.terms.workWindow);
         emit DealJoined(dealId, msg.sender);
@@ -187,7 +194,8 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         Status status = _deals[dealId].status;
         bool active = status >= Status.Working && status <= Status.Ruling;
         require(active, WrongStatus(status));
-        if (msg.sender != _deals[dealId].terms.arbiter) _requireParty(dealId);
+        bool ruling = status == Status.Ruling && msg.sender == _deals[dealId].terms.arbiter;
+        if (!ruling) _requireParty(dealId);
         _addNote(dealId, sealedText, false);
     }
 
@@ -290,6 +298,10 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         return _notes[dealId];
     }
 
+    function getCaseKey(uint256 dealId) external view returns (euint256) {
+        return _caseKeys[dealId];
+    }
+
     function getBrief(uint256 dealId) external view returns (bytes memory) {
         return _briefs[dealId];
     }
@@ -308,6 +320,13 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
 
     function joinDigest(uint256 dealId, address freelancer) public view returns (bytes32) {
         return _hashTypedDataV4(keccak256(abi.encode(JOIN_TYPEHASH, dealId, freelancer)));
+    }
+
+    function _storeCaseKey(uint256 dealId, euint256 caseKey) private {
+        _caseKeys[dealId] = caseKey;
+        FHE.allowThis(caseKey);
+        FHE.allow(caseKey, _deals[dealId].client);
+        FHE.allow(caseKey, msg.sender);
     }
 
     function _storeLimits(
@@ -366,6 +385,7 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
     }
 
     function _sendToArbiter(uint256 dealId) private {
+        FHE.allow(_caseKeys[dealId], _deals[dealId].terms.arbiter);
         _enter(dealId, Status.Ruling, RULING_WINDOW);
         emit SentToArbiter(dealId);
     }

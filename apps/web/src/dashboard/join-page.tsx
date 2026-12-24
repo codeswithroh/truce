@@ -8,7 +8,7 @@ import { Button } from "@/components/button";
 import { DitherSpheres } from "@/components/dither-spheres";
 import { Sealed } from "@/components/sealed";
 import { Skeleton } from "@/components/skeleton";
-import { writeNotes } from "@/session/notes";
+import { keepCaseKey } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { formatSpan, shortAddress } from "./deal-view";
 import { useDeal } from "./use-deal";
@@ -30,7 +30,7 @@ export function JoinPage({ dealId }: { dealId: number }) {
     }
     openBrief(deal.sealedBrief, secret).then(
       (opened) => {
-        writeNotes(mode, dealId, { secret });
+        keepCaseKey(mode, dealId, secret);
         setBrief(opened);
       },
       () => setBrief(null),

@@ -4,14 +4,14 @@ import { PaperPlaneTilt } from "@phosphor-icons/react";
 import type { Deal } from "@truce/sdk";
 import { useState } from "react";
 import { Button } from "@/components/button";
-import { readNotes } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
+import { useCaseKey } from "./use-deal";
 
 export function DeliverForm({ deal }: { deal: Deal }) {
-  const { mode, run, pending } = useSession();
+  const { run, pending } = useSession();
   const [link, setLink] = useState("");
-  const { secret } = readNotes(mode, deal.id);
-  if (!secret) return <p className="text-bone/70">Open this deal from its invite link first. That link holds the key.</p>;
+  const { secret } = useCaseKey(deal, "freelancer");
+  if (!secret) return <p className="text-bone/70">Open the case file first. Its key seals your delivery.</p>;
   return (
     <div className="flex flex-wrap gap-3">
       <input

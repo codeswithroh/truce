@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowUpRight, Binoculars, LockKey } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowUpRight, Binoculars, CalendarPlus, LockKey } from "@phosphor-icons/react";
 import { DEPLOYMENT, explorerLink, isClosed, isDisputed, networkQuery, parseInviteHash, type Deal, type Ending, type Role } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -8,8 +8,10 @@ import { useEffect, useState } from "react";
 import { DitherSpheres } from "@/components/dither-spheres";
 import { Skeleton } from "@/components/skeleton";
 import { Tip } from "@/components/tip";
+import { Button } from "@/components/button";
+import { saveReminder } from "@/lib/calendar";
 import { ENDING_COPY } from "@/lib/endings";
-import { writeNotes } from "@/session/notes";
+import { keepCaseKey } from "@/session/notes";
 import { useClock } from "@/session/use-clock";
 import { useSession } from "@/session/session-provider";
 import { ActionPanel } from "./action-panel";
@@ -38,7 +40,7 @@ export function DealPage({ dealId }: { dealId: number }) {
   useEffect(() => {
     if (!booted) return;
     const secret = parseInviteHash(window.location.hash);
-    if (secret) writeNotes(mode, dealId, { secret });
+    if (secret) keepCaseKey(mode, dealId, secret);
     window.history.replaceState(null, "", `${window.location.pathname}${networkQuery(mode)}`);
     setKeyed(true);
   }, [booted, mode, dealId]);
@@ -48,10 +50,18 @@ export function DealPage({ dealId }: { dealId: number }) {
 
 function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) {
   const { run, mode } = useSession();
-  const { data: brief } = useBrief(deal);
+  const { data: brief } = useBrief(deal, role);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const party = isParty(role);
   const field = deal.status === "settled" ? "award" : "pot";
+
+  const remind = () =>
+    saveReminder({
+      id: `truce-${mode}-${deal.id}-${deal.status}-${deal.round}`,
+      title: `${brief?.title ?? `Deal ${deal.id}`}: ${nextStep(deal, role, now)}`,
+      at: deal.stageDeadline,
+      url: `${window.location.origin}/app/deal/${deal.id}${networkQuery(mode)}`,
+    });
 
   const resolve = async () => {
     const result = await run("resolve", async (gateway) => ({ ending: await gateway.resolveRound(deal.id) }));
@@ -68,7 +78,8 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
             </Link>
             <h1 className="mt-2 text-3xl font-[680] tracking-tight sm:text-4xl">{brief?.title ?? "Sealed brief"}</h1>
             <p className="mt-1.5 max-w-xl leading-snug text-bone/65">
-              {brief?.scope ?? "Only people with the invite link can read what this job is."}
+              {brief?.scope ??
+                (role === "arbiter" ? "You can read this if the dispute reaches you." : "Only the two sides can read what this job is.")}
             </p>
           </div>
           <span className="shrink-0 text-right">
@@ -111,8 +122,14 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
         {!isClosed(deal.status) && deal.stageDeadline > 0 && (
           <div className="rounded-3xl bg-coal p-5">
             <span className="mb-3 block font-[640]">{statusLine(deal)}</span>
-            <span className="text-2xl">
+            <span className="flex items-center justify-between gap-3 text-2xl">
               <Countdown deal={deal} now={now} size={56} />
+              <Button
+                look="quiet"
+                icon={CalendarPlus}
+                tip="Put this deadline in your calendar"
+                onClick={remind}
+              />
             </span>
           </div>
         )}
