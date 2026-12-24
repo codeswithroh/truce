@@ -5,6 +5,7 @@ import {
   openBrief,
   openText,
   parseInviteHash,
+  payoutOf,
   PRACTICE_ACCOUNTS,
   PracticeGateway,
   settle,
@@ -140,5 +141,42 @@ describe("practice mode", () => {
     expect((await openBrief(sealedBrief, secret)).title).toBe("Logo");
     await expect(openBrief(sealedBrief, `0x${"11".repeat(32)}`)).rejects.toThrow();
     expect(parseInviteHash(`#${secret.slice(2)}`)).toBe(secret);
+  });
+
+  it("reports the payout that each side really received", async () => {
+    const pots = () => ({ ...state.balances });
+    const gained = (before: Record<string, bigint>, role: keyof typeof PRACTICE_ACCOUNTS) =>
+      state.balances[PRACTICE_ACCOUNTS[role]]! - before[PRACTICE_ACCOUNTS[role]]!;
+    const expectPayout = async (dealId: number, before: Record<string, bigint>) => {
+      const client = as("client");
+      const [deal, pot, award] = await Promise.all([
+        client.getDeal(dealId),
+        client.readAmount(dealId, "pot"),
+        client.readAmount(dealId, "award"),
+      ]);
+      expect(payoutOf(deal, pot, award)).toEqual({
+        client: gained(before, "client"),
+        freelancer: gained(before, "freelancer"),
+        arbiter: gained(before, "arbiter"),
+      });
+    };
+
+    const settled = await startDispute();
+    const beforeSettlement = pots();
+    await playRound(settled.dealId, limits(6000, 0, 0), limits(4000, 1, 1));
+    await expectPayout(settled.dealId, beforeSettlement);
+
+    for (const silent of [false, true]) {
+      const { dealId } = await startDispute();
+      for (let round = 0; round < 3; round++) await playRound(dealId, limits(0, 0, 0), limits(9000, 9000, 9000));
+      const beforeRuling = pots();
+      if (silent) {
+        await as("client").skipTime(15 * DAY);
+        await as("client").splitAfterSilence(dealId);
+      } else {
+        await as("arbiter").rule(dealId, 37);
+      }
+      await expectPayout(dealId, beforeRuling);
+    }
   });
 });

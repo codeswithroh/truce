@@ -7,3 +7,5 @@ export * from "./invite";
 export * from "./chain-gateway";
 export * from "./practice-gateway";
 export * from "./networks";
+export * from "./payout";
+export * from "./record";

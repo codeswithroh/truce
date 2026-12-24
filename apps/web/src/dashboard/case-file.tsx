@@ -78,7 +78,7 @@ export function CaseFile({ deal, role, now }: { deal: Deal; role: Role; now: num
             value={text}
             maxLength={1500}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Add your side"
+            placeholder={party ? "Add your side" : "Ask them something"}
             aria-label="Add a note to the case file"
             className="h-11 min-w-0 flex-1 rounded-full bg-bone/8 px-4 placeholder:text-bone/35 focus:ring-2 focus:ring-client focus:outline-none"
           />
@@ -102,7 +102,7 @@ function Entry({ entry }: { entry: CaseEntry }) {
   const href = linkIn(entry.text);
   return (
     <>
-      {entry.isDelivery && <span className="block text-xs font-[660] text-ink/60">Delivered</span>}
+      {entry.isDelivery && <span className="block text-xs font-[660] text-ink/80">Delivered</span>}
       {href ? (
         <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 underline underline-offset-3">
           <span className="truncate">{href.replace(/^https?:\/\//, "")}</span> <ArrowUpRight size={15} weight="bold" className="shrink-0" />

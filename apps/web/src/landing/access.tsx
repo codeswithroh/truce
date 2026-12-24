@@ -46,7 +46,7 @@ const SILENCES = [
   { who: "The arbiter goes quiet for 14 days", then: "The money splits down the middle." },
 ];
 
-const TOOLS = ["open_deal", "deliver_work", "seal_limits", "resolve_round", "rule"];
+const TOOLS = ["open_deal", "deliver_work", "seal_limits", "read_case", "rule"];
 
 const tile = "rounded-[28px] p-6 sm:p-8";
 
@@ -119,7 +119,7 @@ function RulingTile() {
         <Scales weight="duotone" size={34} />
         <h3 className="mt-4 text-2xl font-[680] tracking-tight">Three rounds, then a ruling.</h3>
         <p className="mt-2 leading-snug text-ink/75">
-          The arbiter both sides agreed to splits the pot by percent. The amount stays sealed from them.
+          Both sides agreed on the arbiter. They read the sealed case notes and split the pot by percent for a flat fee. The amount stays sealed from them.
         </p>
       </div>
       <div>

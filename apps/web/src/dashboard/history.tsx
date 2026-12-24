@@ -38,6 +38,15 @@ const describe = (moment: Moment, previous: Moment | undefined): string => {
   return moment.round === 1 ? "Disputed, round 1 opened" : `No overlap, round ${moment.round} opened`;
 };
 
+const isDetail = (moment: Moment, previous: Moment | undefined) =>
+  moment.status === "resolving" || (moment.status === "sealing" && previous?.status === "sealing" && previous.round === moment.round);
+
+const condense = (history: Moment[], round: number) =>
+  history
+    .map((moment, index) => ({ moment, previous: history[index - 1] }))
+    .filter(({ moment, previous }) => moment.round === round || !isDetail(moment, previous))
+    .toReversed();
+
 export function History({ deal, now }: { deal: Deal; now: number }) {
   const actorTone = (actor: Address) => {
     if (isAddressEqual(actor, deal.client)) return "bg-client text-ink";
@@ -52,7 +61,7 @@ export function History({ deal, now }: { deal: Deal; now: number }) {
   return (
     <ol className="relative grid gap-4">
       <span className="absolute top-4 bottom-4 left-[17px] w-0.5 bg-bone/12" aria-hidden="true" />
-      {deal.history.toReversed().map((moment, index, all) => {
+      {condense(deal.history, deal.round).map(({ moment, previous }, index, all) => {
         const { icon: Glyph } = LOOKS[moment.status];
         const ago = now - moment.at;
         return (
@@ -61,7 +70,7 @@ export function History({ deal, now }: { deal: Deal; now: number }) {
               <Glyph size={18} weight="bold" />
             </span>
             <span className="min-w-0">
-              <span className="block leading-tight font-[620]">{describe(moment, all[index + 1])}</span>
+              <span className="block leading-tight font-[620]">{describe(moment, previous)}</span>
               <span className="text-sm text-bone/55" title={new Date(moment.at * 1000).toLocaleString()}>
                 {actorName(moment.actor)}, {ago < 60 ? "just now" : `${formatSpan(ago)} ago`}
               </span>

@@ -2,6 +2,7 @@
 
 import { ArrowUpRight } from "@phosphor-icons/react";
 import { useRef, type PointerEvent } from "react";
+import { BreakInButton } from "@/components/break-in";
 import { PROOF_DEAL } from "@/lib/testnet-proof";
 import { ArcText } from "./arc-text";
 import { CONTRACT_LINK } from "./links";
@@ -35,8 +36,8 @@ export function Strangers() {
           <ArcText lines={["Here’s what the chain shows."]} className="text-[clamp(2rem,5vw,4.6rem)]" />
         </div>
         <div data-note className="absolute inset-x-5 bottom-[13svh] mx-auto max-w-xl rounded-[28px] bg-ink/85 p-6 text-[16px] leading-snug text-bone/85 opacity-0 backdrop-blur-md">
-          These are the stored values from deal {PROOF_DEAL.id} on BSC testnet. It settled for {PROOF_DEAL.settledFor}. The
-          two parties can open that amount. The arbiter tried and was refused.{" "}
+          These are the stored values from deal {PROOF_DEAL.id} on BSC testnet. It settled for {PROOF_DEAL.settledFor}. Only the
+          two parties can open that amount. Go on, try it.{" "}
           <a
             href={CONTRACT_LINK}
             className="inline-flex items-center gap-1 font-[620] text-client hover:underline"
@@ -45,6 +46,7 @@ export function Strangers() {
           >
             Look it up <ArrowUpRight weight="bold" size={14} />
           </a>
+          <BreakInButton dealId={PROOF_DEAL.id} className="mt-5" />
         </div>
       </div>
     </section>

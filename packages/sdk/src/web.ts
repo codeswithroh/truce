@@ -1,4 +1,4 @@
-import { indexedDBStorage } from "@zama-fhe/sdk";
+import { indexedDBStorage, NotEntitledError } from "@zama-fhe/sdk";
 import { web } from "@zama-fhe/sdk/web";
 import {
   createPublicClient,
@@ -9,9 +9,10 @@ import {
   type Hex,
   type WalletClient,
 } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { createFheGateway, rpcTransport } from "./fhe-gateway";
-import { NETWORK } from "./networks";
+import { DEPLOYMENT, NETWORK } from "./networks";
+import { readSealedValues } from "./record";
 
 const publicClient = createPublicClient({ chain: NETWORK, transport: rpcTransport() });
 
@@ -53,3 +54,19 @@ export const sendGas = (privateKey: Hex, to: Address, value: bigint) => pay(loca
 
 export const sendGasFromWallet = async (provider: EIP1193Provider, to: Address, value: bigint) =>
   pay(injectedWallet(provider, await connectWallet(provider)), to, value);
+
+export const readSealedDeal = (dealId: number) => readSealedValues(publicClient, DEPLOYMENT.truce, dealId);
+
+export interface BreakIn {
+  stranger: Address;
+  opened: bigint | null;
+}
+
+export const tryToOpenAsStranger = async (dealId: number): Promise<BreakIn> => {
+  const gateway = createLocalGateway(generatePrivateKey());
+  const opened = await gateway.readAmount(dealId, "pot").catch((error) => {
+    if (error instanceof NotEntitledError) return null;
+    throw error;
+  });
+  return { stranger: gateway.account, opened };
+};

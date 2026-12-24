@@ -86,7 +86,7 @@ export function CrewPanel({ keys }: { keys: CrewKeys }) {
             <Glyph size={34} weight="duotone" />
             <span className="block sm:mt-10">
               <span className="block text-xl font-[680] tracking-tight">{label}</span>
-              <span className="text-sm text-ink/70">{shortAddress(addresses[role])}</span>
+              <span className="text-sm text-ink/80">{shortAddress(addresses[role])}</span>
             </span>
           </motion.li>
         ))}

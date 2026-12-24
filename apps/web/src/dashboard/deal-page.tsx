@@ -20,6 +20,8 @@ import { Countdown } from "./countdown";
 import { nextStep, shortAddress, spherePose, statusLine } from "./deal-view";
 import { Disclose } from "./disclose";
 import { History } from "./history";
+import { Receipt } from "./receipt";
+import { StrangerView } from "./stranger-view";
 import { useBrief, useDeal } from "./use-deal";
 
 const spring = { type: "spring", stiffness: 260, damping: 28 } as const;
@@ -90,6 +92,7 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
             {isClosed(deal.status) ? <Outcome deal={deal} /> : nextStep(deal, role, now)}
           </motion.p>
           {role === "freelancer" && brief?.amount && <FundingCheck deal={deal} claimed={brief.amount} />}
+          {isClosed(deal.status) && deal.status !== "cancelled" && <Receipt deal={deal} readable={party} />}
           <ActionPanel deal={deal} role={role} now={now} onResolve={resolve} />
           {role === "arbiter" && !isDisputed(deal.status) && !isClosed(deal.status) && (
             <p className="flex items-center gap-2 text-bone/60">
@@ -117,6 +120,7 @@ function DealRoom({ deal, role, now }: { deal: Deal; role: Role; now: number }) 
           <History deal={deal} now={now} />
         </div>
         {party && deal.status !== "open" && deal.status !== "cancelled" && <Disclose deal={deal} />}
+        {mode === "chain" && <StrangerView deal={deal} />}
         {mode === "chain" && (
           <a
             href={explorerLink("address", DEPLOYMENT.truce)}

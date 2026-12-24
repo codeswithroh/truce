@@ -70,7 +70,7 @@ export function Simulator() {
       <DitherEdge color="#faf6ef" direction="down" />
       <div className="mx-auto max-w-6xl">
         <ArcText lines={["You’re the client.", "Name your limits."]} className="text-[clamp(2.2rem,5.6vw,5.2rem)]" />
-        <p className="mt-5 max-w-xl text-[17px] leading-snug text-ink/70">
+        <p className="mt-5 max-w-xl text-[17px] leading-snug text-ink/80">
           You paid ${PRICE.toLocaleString("en-US")} into escrow for a new shop. The work is late and half right. The
           freelancer has already sealed three numbers. This round plays out in your browser. In the app it runs on chain.
         </p>

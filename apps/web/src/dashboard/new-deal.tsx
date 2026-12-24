@@ -152,7 +152,7 @@ export function NewDeal() {
             />
           </span>
         </label>
-        <p className={`text-sm ${short ? "font-[660]" : "text-ink/70"}`}>
+        <p className={`text-sm ${short ? "font-[660]" : "text-ink/80"}`}>
           {balance === undefined
             ? "Paid in test cUSDC from your wallet."
             : short

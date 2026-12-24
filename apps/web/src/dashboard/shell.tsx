@@ -177,7 +177,7 @@ function CastBar() {
 function Notices() {
   const { notices, dismiss } = useSession();
   return (
-    <div className="fixed inset-x-0 top-3 z-[60] mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
+    <div className="fixed inset-x-0 top-[4.75rem] z-[60] mx-auto flex w-fit max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
       <AnimatePresence>
         {notices.map(({ id, tone, text }) => (
           <motion.button
