@@ -1,0 +1,25 @@
+{
+  "name": "@truce/mcp",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "truce-mcp": "./dist/index.js" },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --external:@zama-fhe/sdk --external:@zama-fhe/sdk/* --external:viem --external:viem/* --external:@modelcontextprotocol/sdk --external:@modelcontextprotocol/sdk/* --external:zod --outfile=dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@truce/sdk": "workspace:*",
+    "@zama-fhe/sdk": "3.10.0",
+    "viem": "2.58.15",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}

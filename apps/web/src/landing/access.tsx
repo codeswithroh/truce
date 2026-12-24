@@ -197,8 +197,8 @@ function AgentTile() {
         <Robot weight="duotone" size={34} className="text-client" />
         <h3 className="mt-4 text-2xl font-[680] tracking-tight">Your agent can settle too.</h3>
         <p className="mt-2 max-w-md leading-snug text-bone/70">
-          An agent that hires other agents needs a way to disagree. The Truce MCP server gives it the same sealed rounds,
-          and it never has to type a limit into a chat.
+          You write your limits in a file. The agent seals them through the Truce MCP server without ever seeing them, so
+          there is nothing for it to let slip.
         </p>
       </div>
       <ul className="flex flex-wrap gap-2">

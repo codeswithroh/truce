@@ -1,0 +1,6 @@
+{
+  "clientKeepsWork": 60,
+  "freelancerKeepsWork": 20,
+  "fixAndFinish": 80,
+  "loosenPerRound": 5
+}
