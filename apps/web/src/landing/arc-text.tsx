@@ -20,18 +20,16 @@ export function ArcText({ lines, as: Tag = "h2", className = "", play }: ArcText
     const context = gsap.context(() => {
       gsap.fromTo(
         letters,
-        { opacity: 0, y: "0.75em", x: "0.22em", rotate: 20, filter: "blur(5px)" },
+        { opacity: 0, y: "0.75em", x: "0.22em", rotate: 20 },
         {
           opacity: 1,
           y: 0,
           x: 0,
           rotate: 0,
-          filter: "blur(0px)",
           duration: 1.15,
           ease: "power3.out",
           stagger: 0.026,
           paused: isManual && !play,
-          clearProps: "filter,willChange",
           scrollTrigger: isManual ? undefined : { trigger: root, start: "top 82%", toggleActions: "play none none reverse" },
         },
       );

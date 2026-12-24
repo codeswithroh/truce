@@ -7,3 +7,6 @@ export const COLORS = {
 } as const;
 
 export const FONT = '"Mona Sans Variable", system-ui, sans-serif';
+
+export const rgb = (hex: string) =>
+  [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) as [number, number, number];

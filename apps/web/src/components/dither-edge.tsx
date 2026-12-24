@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { rgb } from "@/lib/brand";
 
 const CELL = 4;
+
+const pixelColor = (hex: string) => {
+  const [red, green, blue] = rgb(hex);
+  return ((255 << 24) | (blue << 16) | (green << 8) | red) >>> 0;
+};
 
 interface DitherEdgeProps {
   color: string;
@@ -20,14 +26,17 @@ export function DitherEdge({ color, direction }: DitherEdgeProps) {
       canvas.width = columns;
       canvas.height = rows;
       const context = canvas.getContext("2d")!;
-      context.fillStyle = color;
+      const image = context.createImageData(columns, rows);
+      const pixels = new Uint32Array(image.data.buffer);
+      const ink = pixelColor(color);
       for (let row = 0; row < rows; row += 1) {
         const depth = (row + 0.5) / rows;
         const density = (direction === "up" ? depth : 1 - depth) ** 1.7;
         for (let column = 0; column < columns; column += 1) {
-          if (Math.random() < density) context.fillRect(column, row, 1, 1);
+          if (Math.random() < density) pixels[row * columns + column] = ink;
         }
       }
+      context.putImageData(image, 0, 0);
     };
     paint();
     const observer = new ResizeObserver(paint);

@@ -17,6 +17,7 @@ const HEIGHT = 1.9;
 const WALL = 0.08;
 
 export class SealBox extends Group {
+  private readonly body = new Group();
   private readonly lid = new Group();
   private readonly glow = new PointLight(COLORS.client, 0, 9, 1.6);
   private readonly edge = new LineBasicMaterial({ color: COLORS.client, transparent: true });
@@ -25,7 +26,7 @@ export class SealBox extends Group {
   constructor() {
     super();
     const half = HEIGHT / 2;
-    this.add(
+    this.body.add(
       this.slab(WIDTH, WALL, DEPTH, 0, -half, 0),
       this.slab(WIDTH, HEIGHT, WALL, 0, 0, -DEPTH / 2),
       this.slab(WIDTH, HEIGHT, WALL, 0, 0, DEPTH / 2),
@@ -35,7 +36,12 @@ export class SealBox extends Group {
     this.lid.position.set(0, half, -DEPTH / 2);
     this.lid.add(this.slab(WIDTH + 0.1, WALL * 1.4, DEPTH + 0.1, 0, 0, DEPTH / 2));
     this.glow.position.set(0, 0.2, 0);
-    this.add(this.lid, this.glow);
+    this.body.add(this.lid);
+    this.add(this.body, this.glow);
+  }
+
+  set shown(value: boolean) {
+    this.body.visible = value;
   }
 
   set open(value: number) {

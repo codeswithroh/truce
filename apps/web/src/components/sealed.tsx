@@ -28,11 +28,16 @@ export function Sealed({ value, className = "", label = "Sealed value" }: Sealed
     const startedAt = performance.now();
     let frame = 0;
     let last = 0;
+    let inView = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry!.isIntersecting;
+    });
+    observer.observe(canvas);
 
     const draw = (now: number) => {
       const progress = Math.min((now - startedAt) / REVEAL_MS, 1);
       const coverage = open ? 1 - progress : 1;
-      if (open || now - last > FRAME_MS) {
+      if (open || (inView && now - last > FRAME_MS)) {
         last = now;
         context.clearRect(0, 0, columns, rows);
         context.fillStyle = color;
@@ -45,7 +50,10 @@ export function Sealed({ value, className = "", label = "Sealed value" }: Sealed
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [open]);
 
   return (

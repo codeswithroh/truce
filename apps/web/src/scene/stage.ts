@@ -122,6 +122,16 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
+  warm() {
+    const resting = { ...this.state };
+    const everything = { hands: 1, arrive: 1, fan: 1, verdict: 0.5, sink: 0 };
+    [0, 1].forEach((scatter) => {
+      Object.assign(this.state, everything, { scatter });
+      this.draw(0);
+    });
+    Object.assign(this.state, resting);
+  }
+
   start() {
     const loop = (now: number) => {
       this.frame = requestAnimationFrame(loop);
@@ -209,7 +219,7 @@ export class Stage {
   private placeBox(time: number) {
     const { arrive, seal, drop, lid, heat, verdict, sink } = this.state;
     const boxY = lerp(-2.05, -7, sink);
-    this.box.visible = sink < 0.98;
+    this.box.shown = sink < 0.98;
     this.box.position.set(0, boxY, -0.6);
     this.box.rotation.set(0.34, this.eased.x * 0.06 + Math.sin(time * 38) * 0.004 * heat, 0);
     this.box.scale.setScalar(clamp(this.wide, 0.45, 1));

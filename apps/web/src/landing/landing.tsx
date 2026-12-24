@@ -63,6 +63,7 @@ const useStageSetup = () => {
       await current.load((value) => active && setProgress(value));
       if (!active) return;
       resize();
+      current.warm();
       current.start();
       setStage(current);
       gsap.to(current.state, { reveal: 1, duration: INTRO_SECONDS, delay: 0.35, ease: "power2.inOut" });
@@ -92,6 +93,16 @@ const usePaper = (stage: Stage | null) => {
   }, [stage]);
   return onPaper;
 };
+
+function Overlay({ stage }: { stage: Stage | null }) {
+  const onPaper = usePaper(stage);
+  return (
+    <>
+      <SiteNav onPaper={onPaper} />
+      <StickyCta hidden={onPaper} />
+    </>
+  );
+}
 
 function StickyCta({ hidden }: { hidden: boolean }) {
   const [shown, setShown] = useState(false);
@@ -130,7 +141,6 @@ function StickyCta({ hidden }: { hidden: boolean }) {
 
 export function Landing() {
   const { canvasRef, stage, progress } = useStageSetup();
-  const onPaper = usePaper(stage);
   const ready = stage !== null;
   useSmoothScroll(ready);
 
@@ -138,7 +148,6 @@ export function Landing() {
     <StageContext value={stage}>
       <canvas ref={canvasRef} className="fixed inset-0 h-svh w-full" aria-hidden="true" />
       <Preloader progress={progress} done={ready} />
-      <SiteNav onPaper={onPaper} />
       <main className={`relative ${ready ? "" : "h-svh overflow-hidden"}`}>
         <Hero ready={ready} />
         <Problem />
@@ -148,7 +157,7 @@ export function Landing() {
         <Access />
         <Finale />
       </main>
-      <StickyCta hidden={onPaper} />
+      <Overlay stage={stage} />
     </StageContext>
   );
 }

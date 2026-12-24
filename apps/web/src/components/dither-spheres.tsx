@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { COLORS } from "@/lib/brand";
+import { COLORS, rgb } from "@/lib/brand";
 
 export interface SpherePose {
   distance: number;
@@ -20,7 +20,6 @@ interface DitherSpheresProps {
 const FRAME_MS = 70;
 const SPRING = 0.14;
 
-const rgb = (hex: string) => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16)) as [number, number, number];
 const CLIENT = rgb(COLORS.client);
 const FREELANCER = rgb(COLORS.freelancer);
 const SHARED = rgb(COLORS.bone);
