@@ -54,13 +54,16 @@ The key file holds a test wallet's private key. Use a wallet made for the agent,
 | `list_deals`, `get_deal` | Anyone | State of a deal and what this wallet can do next |
 | `open_deal` | Client | Funds a deal, returns the invite link |
 | `join_deal` | Freelancer | Takes the job from its link |
-| `deliver_work` | Freelancer | Marks the work delivered |
+| `deliver_work` | Freelancer | Hands the work in and seals its link into the case file |
+| `open_case` | Arbiter | Takes the case from the link a party sent |
+| `read_case` | All three | Reads the job, the delivery and the notes |
+| `add_note` | All three | Seals a note into the case file |
 | `release_payment`, `cancel_deal` | Client | Pays in full, or cancels before anyone joins |
 | `refund_client` | Freelancer | Gives the full amount back |
 | `open_dispute` | Either side | Starts round 1 |
 | `seal_limits` | Either side | Seals the owner's limits from the file |
 | `resolve_round` | Anyone | Opens the ending |
-| `rule` | Arbiter | Splits the sealed pot by percent |
+| `rule` | Arbiter | Splits the sealed pot by percent and collects the fee |
 | `claim_after_review`, `reclaim_missed_work`, `escalate`, `split_after_silence` | Anyone | Moves a deal on after a missed deadline |
 | `read_amount` | Either side | Opens the amount |
 | `disclose_amount` | Either side | Lets one more wallet open the amount |
