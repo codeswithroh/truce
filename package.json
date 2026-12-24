@@ -10,6 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @truce/web dev",
     "deploy:testnet": "tsx scripts/deploy.ts",
+    "fund:duels": "tsx scripts/fund-duels.ts",
     "walkthrough": "tsx scripts/walkthrough.ts"
   },
   "dependencies": {

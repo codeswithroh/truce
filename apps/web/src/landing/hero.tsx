@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Shuffle } from "@phosphor-icons/react";
+import { ArrowRight, LockKey } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { ArcText } from "./arc-text";
 import { Pill } from "./buttons";
@@ -31,11 +31,11 @@ export function Hero({ ready }: { ready: boolean }) {
               with. The contract finds one that fits both, and neither of you sees the other&rsquo;s limit.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Pill href="/app/new">
-                Open a deal <ArrowRight weight="bold" size={17} />
+              <Pill href="/duel" title="Real encryption on testnet. No wallet needed">
+                <LockKey weight="bold" size={17} /> Play a live round
               </Pill>
-              <Pill href="#round" look="line">
-                <Shuffle weight="bold" size={17} /> Try a sealed round
+              <Pill href="/app/new" look="line">
+                Open a deal <ArrowRight weight="bold" size={17} />
               </Pill>
             </div>
           </div>

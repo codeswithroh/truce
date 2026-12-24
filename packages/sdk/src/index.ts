@@ -9,3 +9,4 @@ export * from "./practice-gateway";
 export * from "./networks";
 export * from "./payout";
 export * from "./record";
+export * from "./duel";

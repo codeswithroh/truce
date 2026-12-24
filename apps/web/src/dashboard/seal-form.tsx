@@ -1,11 +1,12 @@
 "use client";
 
 import { ClockCounterClockwise, LockKey } from "@phosphor-icons/react";
-import { formatUsdc, fromUsdc, toUsdc, type Deal, type Limits, type Role } from "@truce/sdk";
+import { fromUsdc, toUsdc, type Deal, type Limits, type Role } from "@truce/sdk";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { LimitCard } from "@/components/limit-card";
 import { Skeleton } from "@/components/skeleton";
-import { ENDING_COPY, ENDING_ORDER } from "@/lib/endings";
+import { ENDING_ORDER } from "@/lib/endings";
 import { useSession } from "@/session/session-provider";
 import { useQuery } from "@/session/use-query";
 
@@ -57,36 +58,17 @@ export function SealForm({ deal, role }: { deal: Deal; role: Extract<Role, "clie
   return (
     <div>
       <div className="grid gap-3 lg:grid-cols-3">
-        {ENDING_ORDER.map((ending, index) => {
-          const { icon: Icon, title, client, freelancer } = ENDING_COPY[ending];
-          const value = values[index]!;
-          return (
-            <label key={ending} className="block rounded-3xl bg-bone/7 p-5 transition focus-within:bg-bone/12 hover:bg-bone/10">
-              <span className="flex items-center gap-2.5">
-                <Icon size={26} weight="duotone" className={isClient ? "text-client" : "text-freelancer"} />
-                <span className="font-[640]">{title}</span>
-              </span>
-              <span className="display mt-4 block text-[2.6rem] tabular-nums">{formatUsdc(toUsdc(value.toFixed(2)))}</span>
-              <span className="mt-1 block text-sm text-bone/60">{isClient ? client : freelancer}</span>
-              <input
-                type="range"
-                min={0}
-                max={Math.ceil(total / step) * step}
-                step={step}
-                value={value}
-                aria-label={`${isClient ? client : freelancer}. ${title}`}
-                onChange={(event) => setEdits({ ...edits, [index]: Math.min(total, Number(event.target.value)) })}
-                className="limit-range mt-3"
-                style={
-                  {
-                    "--fill": `${(value / total) * 100}%`,
-                    "--tone": isClient ? "var(--color-client)" : "var(--color-freelancer)",
-                  } as React.CSSProperties
-                }
-              />
-            </label>
-          );
-        })}
+        {ENDING_ORDER.map((ending, index) => (
+          <LimitCard
+            key={ending}
+            ending={ending}
+            party={role}
+            value={values[index]!}
+            total={total}
+            step={step}
+            onChange={(value) => setEdits({ ...edits, [index]: value })}
+          />
+        ))}
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button look={isClient ? "main" : "cool"} icon={LockKey} busy={pending === "seal"} onClick={seal} className="h-13 px-7">

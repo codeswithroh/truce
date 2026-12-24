@@ -46,9 +46,17 @@ export function ConnectPanel() {
           Practice without one
         </Button>
       </div>
-      <Link href={SHOWCASE_PATH} className="mt-7 inline-block text-bone/70 underline underline-offset-4 hover:text-bone">
-        Or look around a finished dispute on testnet
-      </Link>
+      <p className="mt-7 text-bone/70">
+        No wallet?{" "}
+        <Link href="/duel" className="underline underline-offset-4 hover:text-bone">
+          Play a live round
+        </Link>{" "}
+        or{" "}
+        <Link href={SHOWCASE_PATH} className="underline underline-offset-4 hover:text-bone">
+          look around a finished dispute
+        </Link>
+        .
+      </p>
     </section>
   );
 }

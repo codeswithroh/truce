@@ -7,7 +7,7 @@ import { Wordmark } from "@/components/mark";
 import { REPOSITORY } from "./links";
 
 const LINKS = [
-  { href: "#round", label: "Try a round" },
+  { href: "/duel", label: "Play live" },
   { href: "#strangers", label: "What leaks" },
   { href: "#access", label: "Who sees what" },
   { href: REPOSITORY, label: "Code" },

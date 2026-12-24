@@ -13,13 +13,14 @@ import {
   type TransactionReceipt,
   type WalletClient,
 } from "viem";
-import { confidentialTokenAbi, testUsdcAbi, truceAbi } from "./abi";
+import { confidentialTokenAbi, rivalAbi, testUsdcAbi, truceAbi } from "./abi";
 import { SHORT_BALANCE } from "./money";
 import { createInviteSecret, inviteAddress, sealBrief, sealText, signJoin } from "./invite";
 import {
   ENDINGS,
   STATUSES,
   type AmountField,
+  type Brief,
   type Deal,
   type DealDraft,
   type Ending,
@@ -32,6 +33,7 @@ export interface TruceContracts {
   truce: Address;
   token: Address;
   underlying: Address;
+  rival: Address;
 }
 
 export interface ChainGatewayOptions {
@@ -41,6 +43,8 @@ export interface ChainGatewayOptions {
   account: Address;
   contracts: TruceContracts;
 }
+
+export type SealedKey = Awaited<ReturnType<ZamaSDK["encrypt"]>>;
 
 type TruceWrite = ContractFunctionName<typeof truceAbi, "nonpayable">;
 
@@ -60,6 +64,12 @@ const TERMS_ABI = [
   },
   { type: "bytes" },
 ] as const;
+
+const openedDealId = ({ logs }: TransactionReceipt): number => {
+  const [opened] = parseEventLogs({ abi: truceAbi, logs, eventName: "DealOpened" });
+  if (!opened) throw new Error("The deal was not created.");
+  return Number(opened.args.dealId);
+};
 
 const truceReader = (client: PublicClient, address: Address) => getContract({ address, abi: truceAbi, client });
 
@@ -181,22 +191,42 @@ export class ChainGateway implements TruceGateway {
         encodeAbiParameters(TERMS_ABI, [terms, sealedBrief]),
       ],
     });
-    const [opened] = parseEventLogs({ abi: truceAbi, logs: receipt.logs, eventName: "DealOpened" });
-    if (!opened) throw new Error("The deal was not created.");
-    return { dealId: Number(opened.args.dealId), secret };
+    return { dealId: openedDealId(receipt), secret };
   }
 
-  async joinDeal(dealId: number, secret: Hex): Promise<void> {
-    const { sdk, publicClient, contracts } = this.options;
+  async challengeRival(brief: Brief, secret: Hex): Promise<OpenedDeal> {
+    const receipt = await this.send({
+      ...this.rival,
+      functionName: "challenge",
+      args: [inviteAddress(secret), await sealBrief(brief, secret)],
+    });
+    return { dealId: openedDealId(receipt), secret };
+  }
+
+  async askRival(dealId: number): Promise<void> {
+    await this.send({ ...this.rival, functionName: "answer", args: [BigInt(dealId)] });
+  }
+
+  async readRivalLimit(dealId: number): Promise<bigint> {
+    const [ceilings] = await this.contract.read.getLimits([BigInt(dealId)]);
+    return this.decrypt(ceilings[0], this.options.contracts.truce);
+  }
+
+  sealCaseKey(secret: Hex): Promise<SealedKey> {
+    return this.options.sdk.encrypt({
+      values: [{ value: BigInt(secret), type: "euint256" }],
+      contractAddress: this.options.contracts.truce,
+      userAddress: this.account,
+    });
+  }
+
+  async joinDeal(dealId: number, secret: Hex, prepared?: SealedKey): Promise<void> {
+    const { publicClient, contracts } = this.options;
     const [signature, sealedKey] = await Promise.all([
       publicClient
         .getChainId()
         .then((chainId) => signJoin({ secret, dealId, freelancer: this.account, truce: contracts.truce, chainId })),
-      sdk.encrypt({
-        values: [{ value: BigInt(secret), type: "euint256" }],
-        contractAddress: contracts.truce,
-        userAddress: this.account,
-      }),
+      prepared ?? this.sealCaseKey(secret),
     ]);
     await this.write("joinDeal", [BigInt(dealId), signature, sealedKey.encryptedValues[0]!, sealedKey.inputProof]);
   }
@@ -232,6 +262,10 @@ export class ChainGateway implements TruceGateway {
     const ending = Number(clearValues[sealedEnding]);
     await this.write("resolveRound", [BigInt(dealId), ending, decryptionProof]);
     return ENDINGS[ending - 1] ?? null;
+  }
+
+  private get rival() {
+    return { address: this.options.contracts.rival, abi: rivalAbi } as const;
   }
 
   private async decrypt(encryptedValue: Hex, contractAddress: Address): Promise<bigint> {

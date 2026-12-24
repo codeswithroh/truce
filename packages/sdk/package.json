@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
+    "./gas-tap": "./src/gas-tap.ts",
     "./web": "./src/web.ts"
   },
   "scripts": {

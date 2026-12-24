@@ -233,12 +233,22 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         inStatus(dealId, Status.Sealing)
         onlyParty(dealId)
     {
-        Deal storage deal = _deals[dealId];
-        _requireBefore(deal);
-        _storeLimits(dealId, deal, limits, inputProof);
-        _record(dealId, Status.Sealing, msg.sender);
-        emit LimitsSealed(dealId, deal.round, msg.sender);
-        if (deal.clientSealed && deal.freelancerSealed) _compare(dealId, deal);
+        euint64[ENDINGS] memory opened;
+        for (uint8 i = 0; i < ENDINGS; i++) {
+            opened[i] = FHE.fromExternal(limits[i], inputProof);
+        }
+        _acceptLimits(dealId, opened);
+    }
+
+    function sealHeldLimits(uint256 dealId, euint64[ENDINGS] calldata limits)
+        external
+        inStatus(dealId, Status.Sealing)
+        onlyParty(dealId)
+    {
+        for (uint8 i = 0; i < ENDINGS; i++) {
+            require(FHE.isSenderAllowed(limits[i]), NotAllowed(msg.sender));
+        }
+        _acceptLimits(dealId, limits);
     }
 
     function resolveRound(uint256 dealId, uint8 ending, bytes calldata decryptionProof)
@@ -329,18 +339,21 @@ contract Truce is ZamaMultiChainConfig, EIP712, IERC7984Receiver {
         FHE.allow(caseKey, msg.sender);
     }
 
-    function _storeLimits(
-        uint256 dealId,
-        Deal storage deal,
-        externalEuint64[ENDINGS] calldata limits,
-        bytes calldata inputProof
-    ) private {
+    function _acceptLimits(uint256 dealId, euint64[ENDINGS] memory limits) private {
+        Deal storage deal = _deals[dealId];
+        _requireBefore(deal);
+        _storeLimits(dealId, deal, limits);
+        _record(dealId, Status.Sealing, msg.sender);
+        emit LimitsSealed(dealId, deal.round, msg.sender);
+        if (deal.clientSealed && deal.freelancerSealed) _compare(dealId, deal);
+    }
+
+    function _storeLimits(uint256 dealId, Deal storage deal, euint64[ENDINGS] memory limits) private {
         bool isClient = msg.sender == deal.client;
         require(!(isClient ? deal.clientSealed : deal.freelancerSealed), AlreadySealed());
         euint64[ENDINGS] storage target = isClient ? _ceilings[dealId] : _floors[dealId];
         for (uint8 i = 0; i < ENDINGS; i++) {
-            euint64 limit = FHE.fromExternal(limits[i], inputProof);
-            if (isClient) limit = FHE.min(limit, deal.pot);
+            euint64 limit = isClient ? FHE.min(limits[i], deal.pot) : limits[i];
             FHE.allowThis(limit);
             FHE.allow(limit, msg.sender);
             target[i] = limit;

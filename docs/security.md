@@ -40,11 +40,19 @@ There is no owner, no pause, no upgrade and no platform fee in the contract.
 
 ## Checks we ran
 
-- 33 Foundry tests, including fuzzed limits and random walks that count every cent. They run on every push.
+- 39 Foundry tests, including fuzzed limits and random walks that count every cent. They run on every push.
 - [Slither](https://github.com/crytic/slither) reports nothing of high severity. Its 20 medium findings are five reentrancy warnings on calls to Zama's own contracts, which don't call back into Truce, and 15 ignored return values from access grants and transfers of money the contract already holds.
 - The app refuses to open a deal your cUSDC balance doesn't cover.
 
 None of this replaces an audit.
+
+## Live rounds
+
+- `Rival.sol` holds test money only and exists so anyone can try Truce. It is not part of the escrow.
+- It has access to the limits it drew, as any party has to its own, but it has no function that shows them or shares them.
+- The range of each limit is public, in `rangeOf`. A settled round also tells you the client's limit was at least the amount you got.
+- The wallets that lend you gas have public keys, made from a phrase in [`gas-tap.ts`](../packages/sdk/src/gas-tap.ts). Anyone can empty them. If they run dry, live rounds stop until we top them up, and nothing else is affected.
+- Your own wallet for the round is made in your tab and is gone when you close it.
 
 ## Known limits
 

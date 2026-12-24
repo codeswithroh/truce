@@ -3,6 +3,7 @@
 import { ArrowClockwise, Eye, LockKey, Pencil } from "@phosphor-icons/react";
 import { drawWeight, formatUsdc, settle, toUsdc, type Ending, type Limits } from "@truce/sdk";
 import { AnimatePresence, motion, useAnimate } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { DitherEdge } from "@/components/dither-edge";
 import { Sealed } from "@/components/sealed";
@@ -72,7 +73,11 @@ export function Simulator() {
         <ArcText lines={["You’re the client.", "Name your limits."]} className="text-[clamp(2.2rem,5.6vw,5.2rem)]" />
         <p className="mt-5 max-w-xl text-[17px] leading-snug text-ink/80">
           You paid ${PRICE.toLocaleString("en-US")} into escrow for a new shop. The work is late and half right. The
-          freelancer has already sealed three numbers. This round plays out in your browser. In the app it runs on chain.
+          freelancer has already sealed three numbers. This round plays out in your browser.{" "}
+          <Link href="/duel" className="font-[620] underline underline-offset-4 hover:text-client">
+            Play one on testnet
+          </Link>{" "}
+          with real encryption.
         </p>
 
         <div className="mt-12 grid gap-4 lg:grid-cols-[1.35fr_1fr]">

@@ -1,8 +1,9 @@
 {
   "97": {
-    "truce": "0xd134cacfb1bb55769ff4f7254def418c6f8c5c82",
+    "truce": "0x170c325424b83c5e78ba10c3862661bd29b66486",
+    "rival": "0x7b2aa90435165ee3ec3fc6c9adc4be29f955c9b7",
     "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
     "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
-    "deployedAtBlock": 150268704
+    "deployedAtBlock": 150336916
   }
 }

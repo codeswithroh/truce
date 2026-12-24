@@ -1,4 +1,4 @@
-import { SHORT_BALANCE } from "@truce/sdk";
+import { OUT_OF_GAS, SHORT_BALANCE } from "@truce/sdk";
 import { BaseError, ContractFunctionRevertedError } from "viem";
 
 const CONTRACT_ERRORS: Record<string, string> = {
@@ -13,6 +13,8 @@ const CONTRACT_ERRORS: Record<string, string> = {
 
 const PATTERNS: [RegExp, string][] = [
   [new RegExp(SHORT_BALANCE), "You don’t have that much cUSDC. Press the plus in the top bar for test money."],
+  [new RegExp(OUT_OF_GAS), "The shared test BNB has run out. Practice mode still works, and so does your own wallet."],
+  [/not ready|readiness/i, "Zama’s testnet is running slow. Your numbers are sealed, so try the reveal again in a minute."],
   [/user rejected|denied|4001/i, "You cancelled this in your wallet."],
   [/insufficient funds/i, "Your wallet needs a little test BNB for gas."],
   [/fetch|network|timeout/i, "The network didn’t answer. Try again."],

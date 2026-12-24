@@ -10,6 +10,7 @@ const asExport = (name: string, abi: unknown) =>
 
 const output = [
   asExport("truceAbi", read("Truce")),
+  asExport("rivalAbi", read("Rival")),
   asExport("confidentialTokenAbi", read("ERC7984ERC20Wrapper")),
   asExport("testUsdcAbi", read("TestUSDC")),
 ].join("\n");

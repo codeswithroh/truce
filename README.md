@@ -15,13 +15,14 @@
 [![Checks](https://img.shields.io/github/actions/workflow/status/codeswithroh/truce/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/codeswithroh/truce/actions/workflows/checks.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-0b0a0a?style=flat-square)](LICENSE)
 
-[Open the app](https://truce-escrow.vercel.app/app) · [How it works](#how-it-works) · [What stays sealed](#what-stays-sealed) · [Run it](#run-it) · [MCP server](docs/agents.md) · [Security notes](docs/security.md)
+[Play a live round](https://truce-escrow.vercel.app/duel) · [Open the app](https://truce-escrow.vercel.app/app) · [How it works](#how-it-works) · [What stays sealed](#what-stays-sealed) · [Run it](#run-it) · [MCP server](docs/agents.md) · [Security notes](docs/security.md)
 
 </div>
 
 ## Contents
 
 - [The problem](#the-problem)
+- [Try it without a wallet](#try-it-without-a-wallet)
 - [How it works](#how-it-works)
 - [What stays sealed](#what-stays-sealed)
 - [Why it needs Zama](#why-it-needs-zama)
@@ -42,6 +43,12 @@ Escrow contracts on public chains make it worse. The amount is public, offers wo
 The cost of naming your limit has been measured. In [a benchmark of 1,764 negotiation scenarios](https://arxiv.org/abs/2607.02814), one disclosing sentence took a rule-based negotiator's share of the gain from 0.70 to 0.00. The language models tested gave away their owner's limit in 2% to 80% of episodes.
 
 Settling with sealed numbers is an old idea. By September 2005, [New York City had settled more than 1,000 claims](https://comptroller.nyc.gov/wp-content/uploads/documents/cafr2005.pdf) through a private company that compared both sides' sealed offers. That company could read every offer. Truce does the comparison in a contract that can't.
+
+## Try it without a wallet
+
+[Play a live round](https://truce-escrow.vercel.app/duel). You're the freelancer, and the client is [a contract](contracts/src/Rival.sol) that draws its three limits under encryption. Its code publishes the range each limit falls in. The limits themselves were never in the clear, so nobody knows them, and that includes us.
+
+The page makes a throwaway wallet in your tab, and we lend it the test BNB. From there it is an ordinary Truce deal on BSC testnet: $4,200 of test cUSDC in escrow, your limits encrypted in your browser, and a comparison on chain. Then you can ask for the client's numbers and watch Zama refuse. The contract counts how many rounds have been played. That count includes our own test runs.
 
 ## How it works
 
@@ -114,6 +121,7 @@ Take the encryption away and the product breaks. The first person to type a limi
 | Let an arbiter split a pot they can't see | `FHE.mulDiv` on the encrypted pot with a public percent |
 | Pay that arbiter without checking the pot | `FHE.min` and `FHE.sub` cap the fee at whatever is there |
 | Hand over a case file at the right moment | The file's key is an `euint256`. `FHE.allow` adds the arbiter when round 3 fails |
+| Bargain against limits no person has seen | `Rival.sol` draws them with `FHE.randEuint16` and seals them through `sealHeldLimits`, so another contract can be a party |
 | Give each value its own readers | `FHE.allow` per wallet, per value |
 | Move the money without printing the amount | ERC-7984 cUSDC through `confidentialTransferAndCall` |
 
@@ -151,6 +159,7 @@ Put funded test keys in `~/.truce/deployer.key`, `freelancer.key` and `arbiter.k
 pnpm --filter @truce/contracts build
 pnpm sync-abi
 pnpm deploy:testnet
+pnpm fund:duels 0.003 1000000
 pnpm walkthrough
 ```
 
@@ -177,11 +186,11 @@ AI agents get the same thing over MCP. Their owner writes the limits in a file, 
 
 | Path | What it holds |
 | --- | --- |
-| [`contracts/`](contracts) | `Truce.sol` runs the deal. `SealedSettlement.sol` does the encrypted comparison. Foundry tests |
+| [`contracts/`](contracts) | `Truce.sol` runs the deal. `SealedSettlement.sol` does the encrypted comparison. `Rival.sol` is the client in a live round. Foundry tests |
 | [`packages/sdk/`](packages/sdk) | TypeScript client for Node and the browser, plus the practice engine |
 | [`packages/mcp/`](packages/mcp) | MCP server for agents |
 | [`apps/web/`](apps/web) | Landing page and dashboard, Next.js and three.js |
-| [`scripts/`](scripts) | Deployment and the testnet walkthrough |
+| [`scripts/`](scripts) | Deployment, the testnet walkthrough and topping up live rounds |
 | [`docs/`](docs) | [Security notes](docs/security.md) and [agent setup](docs/agents.md) |
 
 ## Tests
@@ -191,13 +200,13 @@ pnpm test
 pnpm typecheck
 ```
 
-33 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 13 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
+39 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 13 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
 
 ## Path to mainnet
 
 Truce is on testnet with test money and has not been audited. Before real money goes in:
 
-1. An outside audit of both contracts.
+1. An outside audit of the contracts.
 2. Point the constructor at mainnet cUSDC. Zama's addresses are already resolved per chain by the contract's config.
 3. Arbiters who have agreed to do the job. Today you name any wallet, and nothing checks that its owner will answer.
 4. A relayer key and gas sponsorship, so a freelancer can join without holding BNB.
