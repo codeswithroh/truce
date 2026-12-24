@@ -9,3 +9,5 @@ export const toUsdc = (value: string | number): bigint => parseUnits(String(valu
 export const fromUsdc = (value: bigint): number => Number(formatUnits(value, USDC_DECIMALS));
 
 export const formatUsdc = (value: bigint): string => `$${formatter.format(fromUsdc(value))}`;
+
+export const SHORT_BALANCE = "Your balance does not cover this deposit.";

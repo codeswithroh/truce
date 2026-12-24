@@ -1,6 +1,6 @@
 import { isAddressEqual, type Address, type Hex } from "viem";
 import { createInviteSecret, inviteAddress, sealBrief, sealText } from "./invite";
-import { toUsdc } from "./money";
+import { SHORT_BALANCE, toUsdc } from "./money";
 import { availableActions, drawWeight, hasSealed, MAX_ROUNDS, roleOf, settle, WINDOWS, type Action } from "./rules";
 import type {
   AmountField,
@@ -106,7 +106,7 @@ export class PracticeGateway implements TruceGateway {
   }
 
   async openDeal(draft: DealDraft): Promise<OpenedDeal> {
-    if (draft.amount > (await this.readBalance())) throw new Error("Your balance does not cover this deposit.");
+    if (draft.amount > (await this.readBalance())) throw new Error(SHORT_BALANCE);
     const secret = createInviteSecret();
     const sealedBrief = await sealBrief(draft.brief, secret);
     const { arbiter, workWindow, reviewWindow, fixWindow, amount, arbiterFee = 0n } = draft;

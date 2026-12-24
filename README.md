@@ -96,6 +96,8 @@ stateDiagram-v2
 | Winning ending, or no deal | Public | Public | Public | Public |
 | Wallet addresses, times, ruling percent, arbiter's fee | Public | Public | Public | Public |
 
+<img src="docs/images/stranger.jpg" alt="The view of a deal that a stranger gets: wallets and dates in the clear, eight encrypted values, and a refusal to open the amount" width="100%">
+
 Either party can let one more wallet, such as an accountant's, open the amount. Limits can't be shared this way.
 
 Truce hides amounts. It does not hide who is dealing with whom. Turning USDC into cUSDC and back is public too. After a settlement, each side knows its own limit and the final amount, so it learns a bound on the other side's limit, but it cannot recover the exact number, because the point inside the overlap is random and stays encrypted. The full list of what leaks is in [docs/security.md](docs/security.md).

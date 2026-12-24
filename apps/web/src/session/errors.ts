@@ -1,3 +1,4 @@
+import { SHORT_BALANCE } from "@truce/sdk";
 import { BaseError, ContractFunctionRevertedError } from "viem";
 
 const CONTRACT_ERRORS: Record<string, string> = {
@@ -11,6 +12,7 @@ const CONTRACT_ERRORS: Record<string, string> = {
 };
 
 const PATTERNS: [RegExp, string][] = [
+  [new RegExp(SHORT_BALANCE), "You don’t have that much cUSDC. Press the plus in the top bar for test money."],
   [/user rejected|denied|4001/i, "You cancelled this in your wallet."],
   [/insufficient funds/i, "Your wallet needs a little test BNB for gas."],
   [/fetch|network|timeout/i, "The network didn’t answer. Try again."],

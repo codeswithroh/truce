@@ -13,6 +13,7 @@ import {
   type WalletClient,
 } from "viem";
 import { confidentialTokenAbi, testUsdcAbi, truceAbi } from "./abi";
+import { SHORT_BALANCE } from "./money";
 import { createInviteSecret, inviteAddress, sealBrief, sealText, signJoin } from "./invite";
 import {
   ENDINGS,
@@ -150,6 +151,7 @@ export class ChainGateway implements TruceGateway {
   }
 
   async openDeal(draft: DealDraft): Promise<OpenedDeal> {
+    if (draft.amount > (await this.readBalance())) throw new Error(SHORT_BALANCE);
     const { sdk, contracts } = this.options;
     const secret = createInviteSecret();
     const [sealedBrief, encrypted] = await Promise.all([

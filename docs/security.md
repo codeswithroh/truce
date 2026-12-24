@@ -38,9 +38,17 @@ There is no owner, no pause, no upgrade and no platform fee in the contract.
 - **A stolen invite is useless to a watcher.** The freelancer's address is part of what the invite key signs, so copying a pending transaction doesn't let someone else join. Anyone who gets the link itself first can join, so send it privately.
 - **Settling is always possible by hand.** The client can pay in full, or the freelancer can refund in full, while a dispute is being sealed or ruled on.
 
+## Checks we ran
+
+- 32 Foundry tests, including fuzzed limits and random walks that count every cent. They run on every push.
+- [Slither](https://github.com/crytic/slither) reports nothing of high severity. Its 20 medium findings are five reentrancy warnings on calls to Zama's own contracts, which don't call back into Truce, and 15 ignored return values from access grants and transfers of money the contract already holds.
+- The app refuses to open a deal your cUSDC balance doesn't cover.
+
+None of this replaces an audit.
+
 ## Known limits
 
 - The brief, the delivery link and the notes are encrypted with one key, held in the invite link. Whoever has a link to the deal can read all of them, now and later. They stay on chain for good, so don't put passwords in them.
 - The arbiter can read the case file only after one of the parties sends them the arbiter link. It carries the same key and never opens the amount.
 - **Play all three sides** keeps three private keys in your browser's storage. They are for test money only.
-- A client who funds with less cUSDC than they typed creates a deal for zero, because a confidential transfer hides a shortfall. The invite says what the client promised, and once the freelancer opens the amount the app compares the two and warns if they differ.
+- A client who skips the app and funds with less cUSDC than they claim creates a deal for zero, because a confidential transfer hides a shortfall. The invite says what the client promised, and once the freelancer opens the amount the app compares the two and warns if they differ.
