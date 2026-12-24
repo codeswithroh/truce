@@ -41,7 +41,7 @@ There is no owner, no pause, no upgrade and no platform fee in the contract.
 ## Checks we ran
 
 - 39 Foundry tests, including fuzzed limits and random walks that count every cent. They run on every push.
-- [Slither](https://github.com/crytic/slither) reports nothing of high severity. Its 20 medium findings are five reentrancy warnings on calls to Zama's own contracts, which don't call back into Truce, and 15 ignored return values from access grants and transfers of money the contract already holds.
+- [Slither](https://github.com/crytic/slither) reports nothing of high severity. Its 28 medium findings are four reentrancy warnings on calls to Zama's own contracts, which don't call back into Truce, 23 ignored return values from access grants and transfers of money the contract already holds, and one array that is filled in the loop right after it is declared.
 - The app refuses to open a deal your cUSDC balance doesn't cover.
 
 None of this replaces an audit.
