@@ -49,6 +49,25 @@ export function settle(ceilings: Limits, floors: Limits, pot: bigint, weight: nu
   return { ending: best.ending, award: best.floor + (best.score * BigInt(weight)) / WEIGHT_SCALE };
 }
 
+export interface Range {
+  lowest: bigint;
+  highest: bigint;
+}
+
+export function ceilingBounds(floor: bigint, award: bigint): Range {
+  const gained = award - floor;
+  const most = BigInt(WEIGHT_MAX);
+  const least = BigInt(WEIGHT_MIN);
+  const narrowest = (gained * WEIGHT_SCALE + most - 1n) / most;
+  const widest = ((gained + 1n) * WEIGHT_SCALE - 1n) / least;
+  return { lowest: floor + (narrowest > 0n ? narrowest - 1n : 0n), highest: floor + widest - 1n };
+}
+
+export const overlapOf = (a: Range, b: Range): Range => ({
+  lowest: a.lowest > b.lowest ? a.lowest : b.lowest,
+  highest: min(a.highest, b.highest),
+});
+
 export const isClosed = (status: Status): boolean =>
   ["paid", "refunded", "settled", "ruled", "cancelled"].includes(status);
 

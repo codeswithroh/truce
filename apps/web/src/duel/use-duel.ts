@@ -1,4 +1,4 @@
-import { DUEL_STEPS, toUsdc, type Duel, type DuelStep, type Ending, type Limits, type Seat } from "@truce/sdk";
+import { toUsdc, type Duel, type DuelStep, type Ending, type Hex, type Limits, type Range, type Seat } from "@truce/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { explain } from "@/session/errors";
 
@@ -9,13 +9,16 @@ export interface DuelResult {
   award: bigint;
 }
 
+export type Receipts = Partial<Record<DuelStep, Hex>>;
+
 type Peek = "idle" | "trying" | "refused" | "opened";
 
 const LAST_ROUND = 3;
 
 interface DuelState {
   phase: DuelPhase;
-  ready: number;
+  receipts: Receipts;
+  settingUp: boolean;
   round: number;
   dealId: number | null;
   result: DuelResult | null;
@@ -26,7 +29,8 @@ interface DuelState {
 
 const FRESH: DuelState = {
   phase: "write",
-  ready: -1,
+  receipts: {},
+  settingUp: false,
   round: 1,
   dealId: null,
   result: null,
@@ -48,35 +52,46 @@ export function useDuel() {
   const setup = useRef<Promise<Duel> | null>(null);
   const reveal = useRef<(() => Promise<void>) | null>(null);
   const run = useRef(0);
+  const [ranges, setRanges] = useState<Range[] | null>(null);
 
   const patch = useCallback((change: Partial<DuelState>) => setState((current) => ({ ...current, ...change })), []);
 
+  const listen = useCallback(() => {
+    const mine = run.current;
+    return (step: DuelStep, hash: Hex) => {
+      if (mine !== run.current) return;
+      setState((current) => ({ ...current, receipts: { ...current.receipts, [step]: hash } }));
+    };
+  }, []);
+
   const takeSeat = useCallback(() => {
     if (!seat.current) {
-      seat.current = web().then(({ prepareSeat }) => prepareSeat());
+      seat.current = web().then(({ prepareSeat }) => prepareSeat(listen()));
       seat.current.catch(() => {
         seat.current = null;
       });
     }
     return seat.current;
-  }, []);
+  }, [listen]);
 
   const begin = useCallback((): Promise<Duel> => {
     if (setup.current) return setup.current;
     const mine = run.current;
-    const report = (step: DuelStep) => mine === run.current && patch({ ready: DUEL_STEPS.indexOf(step) });
+    patch({ settingUp: true });
     const started = web()
-      .then(({ startDuel }) => startDuel(takeSeat(), report))
+      .then(({ startDuel }) => startDuel(takeSeat(), listen()))
       .then((duel) => {
-        if (mine === run.current) patch({ ready: DUEL_STEPS.length, dealId: duel.dealId });
+        if (mine === run.current) patch({ settingUp: false, dealId: duel.dealId });
         return duel;
       });
     started.catch(() => {
-      if (mine === run.current) setup.current = null;
+      if (mine !== run.current) return;
+      setup.current = null;
+      patch({ settingUp: false });
     });
     setup.current = started;
     return started;
-  }, [patch, takeSeat]);
+  }, [listen, patch, takeSeat]);
 
   const guard = useCallback(
     async (work: () => Promise<void>) => {
@@ -133,11 +148,12 @@ export function useDuel() {
     if (!previous) return;
     setup.current = previous.then(async (duel) => {
       await duel.gateway.askRival(duel.dealId);
-      patch({ ready: DUEL_STEPS.length });
+      patch({ settingUp: false });
       return duel;
     });
     setup.current.catch(() => undefined);
-    patch({ phase: "write", round: state.round + 1, ready: DUEL_STEPS.length - 1 });
+    const { wallet, escrow, join } = state.receipts;
+    patch({ phase: "write", round: state.round + 1, settingUp: true, receipts: { wallet, escrow, join } });
   };
 
   const restart = () => {
@@ -162,10 +178,13 @@ export function useDuel() {
 
   useEffect(() => {
     void takeSeat().catch(() => undefined);
+    void web()
+      .then(({ readRivalRanges }) => readRivalRanges())
+      .then(setRanges, () => setRanges([]));
     return () => {
       run.current += 1;
     };
   }, [takeSeat]);
 
-  return { state, begin, seal, resume, nextRound, restart, peek };
+  return { state, ranges, begin, seal, resume, nextRound, restart, peek };
 }

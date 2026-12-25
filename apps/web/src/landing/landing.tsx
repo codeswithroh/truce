@@ -33,6 +33,8 @@ const useSmoothScroll = (enabled: boolean) => {
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     ScrollTrigger.refresh();
+    const linked = document.getElementById(window.location.hash.slice(1));
+    if (linked) lenis.scrollTo(linked, { immediate: true, force: true });
     return () => {
       gsap.ticker.remove(tick);
       lenis.destroy();

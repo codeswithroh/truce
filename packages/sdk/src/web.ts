@@ -10,11 +10,14 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { rivalAbi } from "./abi";
-import { DUEL_BRIEF, OUT_OF_GAS, setUpDuel, takeSeat, type Duel, type DuelStep, type Seat } from "./duel";
+import type { ReceiptListener } from "./chain-gateway";
+import { DUEL_BRIEF, OUT_OF_GAS, reportSteps, setUpDuel, takeSeat, type Duel, type Seat, type StepListener } from "./duel";
 import { DUEL_GAS, TAP_ADDRESSES, TAP_KEYS, TAP_RESERVE, shuffled } from "./gas-tap";
 import { createFheGateway, createReader, rpcTransport } from "./fhe-gateway";
 import { DEPLOYMENT, NETWORK } from "./networks";
 import { readSealedValues } from "./record";
+import type { Range } from "./rules";
+import { ENDINGS } from "./types";
 
 const publicClient = createReader();
 
@@ -24,8 +27,8 @@ const injectedWallet = (provider: EIP1193Provider, account?: Address) =>
 const localWallet = (privateKey: Hex) =>
   createWalletClient({ account: privateKeyToAccount(privateKey), chain: NETWORK, transport: rpcTransport() });
 
-const gatewayFor = (walletClient: WalletClient, account: Address) =>
-  createFheGateway({ account, publicClient, walletClient, relayer: web(), storage: indexedDBStorage });
+const gatewayFor = (walletClient: WalletClient, account: Address, onReceipt?: ReceiptListener) =>
+  createFheGateway({ account, publicClient, walletClient, relayer: web(), storage: indexedDBStorage, onReceipt });
 
 const sendPayment = (wallet: WalletClient, to: Address, value: bigint) =>
   wallet.sendTransaction({ account: wallet.account!, chain: NETWORK, to, value });
@@ -48,12 +51,12 @@ export const connectWallet = async (provider: EIP1193Provider): Promise<Address>
 export const createWebGateway = (provider: EIP1193Provider, account: Address) =>
   gatewayFor(injectedWallet(provider, account), account);
 
-export const createLocalGateway = (privateKey: Hex) => {
+export const createLocalGateway = (privateKey: Hex, onReceipt?: ReceiptListener) => {
   const wallet = localWallet(privateKey);
-  return gatewayFor(wallet, wallet.account.address);
+  return gatewayFor(wallet, wallet.account.address, onReceipt);
 };
 
-export const createStrangerGateway = () => createLocalGateway(generatePrivateKey());
+export const createStrangerGateway = (onReceipt?: ReceiptListener) => createLocalGateway(generatePrivateKey(), onReceipt);
 
 export const readGas = (address: Address): Promise<bigint> => publicClient.getBalance({ address });
 
@@ -75,33 +78,41 @@ const refusedOr = <Value>(reading: Promise<Value>): Promise<Value | null> =>
     throw error;
   });
 
-const sponsorFrom = async (tap: Hex, { gateway, secret }: Seat): Promise<number> => {
+const sponsorFrom = async (tap: Hex, { gateway, secret }: Seat, onStep: StepListener): Promise<number> => {
   const gas = await sendPayment(localWallet(tap), gateway.account, DUEL_GAS);
-  const { dealId } = await createLocalGateway(tap).challengeRival(DUEL_BRIEF, secret);
-  await publicClient.waitForTransactionReceipt({ hash: gas });
+  const funded = publicClient.waitForTransactionReceipt({ hash: gas }).then(() => onStep("wallet", gas));
+  const { dealId } = await createLocalGateway(tap, reportSteps(onStep)).challengeRival(DUEL_BRIEF, secret);
+  await funded;
   return dealId;
 };
 
-const sponsor = async (seat: Seat): Promise<number> => {
+const sponsorWith = (onStep: StepListener) => async (seat: Seat): Promise<number> => {
   for (const tap of shuffled(TAP_KEYS)) {
     if ((await readGas(privateKeyToAccount(tap).address)) < DUEL_GAS + TAP_RESERVE) continue;
-    const dealId = await sponsorFrom(tap, seat).catch(() => null);
+    const dealId = await sponsorFrom(tap, seat, onStep).catch(() => null);
     if (dealId !== null) return dealId;
   }
   throw new Error(OUT_OF_GAS);
 };
 
-export const prepareSeat = (): Promise<Seat> => takeSeat(createStrangerGateway());
+export const prepareSeat = (onStep: StepListener): Promise<Seat> => takeSeat(createStrangerGateway(reportSteps(onStep)));
 
-export const startDuel = (seat: Promise<Seat>, onStep: (step: DuelStep) => void): Promise<Duel> =>
-  setUpDuel({ seat, sponsor, onStep });
+export const startDuel = async (seat: Promise<Seat>, onStep: StepListener): Promise<Duel> =>
+  setUpDuel(await seat, sponsorWith(onStep));
+
+const readRival = { address: DEPLOYMENT.rival, abi: rivalAbi } as const;
+
+export const readRivalRanges = (): Promise<Range[]> =>
+  Promise.all(
+    ENDINGS.map((_, index) => publicClient.readContract({ ...readRival, functionName: "rangeOf", args: [index + 1] })),
+  );
 
 export const returnDuelGas = ({ gateway }: Duel) => gateway.returnGas(shuffled(TAP_ADDRESSES)[0]!);
 
 export const tryToReadRival = ({ gateway, dealId }: Duel) => refusedOr(gateway.readRivalLimit(dealId));
 
 export const countDuels = async (): Promise<number> =>
-  Number(await publicClient.readContract({ address: DEPLOYMENT.rival, abi: rivalAbi, functionName: "duels" }));
+  Number(await publicClient.readContract({ ...readRival, functionName: "duels" }));
 
 export const tryToOpenAsStranger = async (dealId: number): Promise<BreakIn> => {
   const gateway = createStrangerGateway();

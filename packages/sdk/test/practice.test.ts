@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   casePath,
+  ceilingBounds,
   invitePath,
   pointsToTestnet,
   drawWeight,
@@ -203,6 +204,22 @@ describe("deal links", () => {
       expect(pointsToTestnet(parse(makePath(4, secret)).search)).toBe(true);
       expect(pointsToTestnet(parse(makePath(4, secret, "practice")).search)).toBe(false);
       expect(parseInviteHash(parse(makePath(4, secret)).hash)).toBe(secret);
+    }
+  });
+});
+
+describe("what an award gives away", () => {
+  const floor = toUsdc(2300);
+  const pot = toUsdc(4200);
+
+  it("always leaves the true limit inside the bounds, and more than one candidate", () => {
+    for (const ceiling of [2300, 2300.000001, 2301, 2650, 2900, 4200].map(toUsdc)) {
+      for (let byte = 0; byte < 256; byte++) {
+        const { award } = settle([0n, 0n, ceiling], [pot, pot, floor], pot, drawWeight(byte));
+        const { lowest, highest } = ceilingBounds(floor, award);
+        expect(lowest <= ceiling && ceiling <= highest).toBe(true);
+        expect(highest).toBeGreaterThan(lowest);
+      }
     }
   });
 });

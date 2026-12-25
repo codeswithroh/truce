@@ -1,18 +1,18 @@
 "use client";
 
 import { ArrowClockwise, ArrowUpRight, Eye, Gavel, LockKey, Prohibit } from "@phosphor-icons/react";
-import { DEPLOYMENT, explorerLink, formatUsdc, networkQuery, toUsdc } from "@truce/sdk";
+import { DEPLOYMENT, ceilingBounds, explorerLink, formatUsdc, networkQuery, overlapOf, toUsdc, type Ending } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { DitherSpheres, type SpherePose } from "@/components/dither-spheres";
-import { LimitCard } from "@/components/limit-card";
+import { LimitCard, type LimitHint } from "@/components/limit-card";
 import { Wordmark } from "@/components/mark";
 import { Sealed } from "@/components/sealed";
 import { ENDING_COPY, ENDING_ORDER } from "@/lib/endings";
 import { DuelCount } from "./duel-count";
-import { SetupTrack } from "./setup-track";
+import { StepTrack } from "./step-track";
 import { useDuel, type DuelPhase } from "./use-duel";
 
 const PRICE = 4200;
@@ -52,7 +52,7 @@ const reveal = {
 } as const;
 
 export function DuelPage() {
-  const { state, begin, seal, resume, nextRound, restart, peek } = useDuel();
+  const { state, ranges, begin, seal, resume, nextRound, restart, peek } = useDuel();
   const [floors, setFloors] = useState(OPENING);
   const { phase, result, round } = state;
   const writing = phase === "write";
@@ -61,6 +61,18 @@ export function DuelPage() {
   useEffect(() => {
     if (WATCHED.includes(phase)) clientRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [phase]);
+
+  const floorOf = (ending: Ending) => toUsdc(floors[ENDING_ORDER.indexOf(ending)]!);
+
+  const hintFor = (ending: Ending, index: number): LimitHint | undefined => {
+    if (ranges?.length === 0) return undefined;
+    const range = ranges?.[index] ?? null;
+    if (!range || result?.ending !== ending) return { label: "Client’s limit is between", range };
+    return {
+      label: "Best guess is now between",
+      range: overlapOf(range, ceilingBounds(floorOf(ending), result.award)),
+    };
+  };
 
   const adjust = (index: number, value: number) => {
     setFloors(floors.map((floor, at) => (at === index ? value : floor)));
@@ -76,15 +88,15 @@ export function DuelPage() {
         <DuelCount refreshKey={state.dealId} />
       </header>
       <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        <div className="grid items-end gap-5 pt-4 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
-          <h1 className="display text-[clamp(2.5rem,5.6vw,5rem)]">Bargain with a number nobody has seen.</h1>
+        <div className="grid items-end gap-5 pt-4 lg:grid-cols-[2fr_1fr] lg:gap-12">
+          <h1 className="display text-[clamp(2.4rem,4.7vw,4rem)]">Bargain with a number nobody has seen.</h1>
           <p className="max-w-md pb-1.5 leading-snug text-bone/75">
             You did a $4,200 job and the client is unhappy. Here the client is a contract. It drew its three limits under
             encryption, so nobody knows them, and that includes us. No wallet needed.
           </p>
         </div>
 
-        <div className="mt-9 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+        <div className="mt-7 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
           <section className="rounded-[32px] bg-coal p-5 sm:p-7" aria-label="Your limits">
             <div className="flex items-baseline justify-between gap-4">
               <h2 className="text-xl font-[660]">Your limits</h2>
@@ -99,7 +111,9 @@ export function DuelPage() {
                   value={floors[index]!}
                   total={PRICE}
                   step={STEP}
-                  sealed={!writing}
+                  sealed={WAITING[phase] !== undefined}
+                  locked={!writing}
+                  hint={hintFor(ending, index)}
                   faded={result !== null && result.ending !== ending}
                   onChange={(value) => adjust(index, value)}
                 />
@@ -128,7 +142,12 @@ export function DuelPage() {
                 </Button>
               )}
             </div>
-            <SetupTrack ready={state.ready} />
+            <StepTrack
+              receipts={state.receipts}
+              settingUp={state.settingUp}
+              sealing={phase === "sealing"}
+              comparing={phase === "comparing"}
+            />
           </section>
 
           <section ref={clientRef} className="relative flex flex-col overflow-hidden rounded-[32px] bg-coal p-5 sm:p-7" aria-label="The client">
@@ -149,18 +168,19 @@ export function DuelPage() {
                 <Sealed key={ending} value={null} label="The client's sealed limit" />
               ))}
             </div>
-            <DitherSpheres pose={POSES[phase]} cell={4} className="mt-3 h-40" />
+            <DitherSpheres pose={POSES[phase]} cell={4} className="mt-3 h-44 lg:h-56" />
             <div className="flex flex-1 flex-col justify-end" aria-live="polite">
               <AnimatePresence mode="wait">
                 {phase === "settled" && result ? (
                   <motion.div key="settled" {...reveal}>
-                    <p className="text-bone/70">{ENDING_COPY[result.ending].title}. You get</p>
+                    <p className="text-bone/70">
+                      {ENDING_COPY[result.ending].title}. {result.ending === "fixAndFinish" ? "The job’s new price" : "You get"}
+                    </p>
                     <p className="display mt-1 text-6xl text-freelancer">
                       <Sealed value={formatUsdc(result.award)} />
                     </p>
                     <p className="mt-3 leading-snug text-bone/75">
-                      You&rsquo;d have taken {formatUsdc(toUsdc(floors[ENDING_ORDER.indexOf(result.ending)]!))}. The client never
-                      learns that.
+                      That&rsquo;s {formatUsdc(result.award - floorOf(result.ending))} over your limit, which the client never sees.
                     </p>
                   </motion.div>
                 ) : phase === "missed" ? (
@@ -176,9 +196,14 @@ export function DuelPage() {
                     </p>
                   </motion.div>
                 ) : phase === "failed" ? (
-                  <motion.p key="failed" {...reveal} className="leading-snug text-client">
-                    {state.problem}
-                  </motion.p>
+                  <motion.div key="failed" {...reveal} className="leading-snug">
+                    <p className="text-client">{state.problem}</p>
+                    {!state.resumable && (
+                      <Link href="/#round" className="mt-3 inline-block underline underline-offset-4 hover:text-client">
+                        Play a practice round in this browser
+                      </Link>
+                    )}
+                  </motion.div>
                 ) : (
                   <motion.p key={phase} {...reveal} className="leading-snug text-bone/75">
                     {COACHING[phase] ??

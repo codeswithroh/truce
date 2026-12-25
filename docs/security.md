@@ -13,7 +13,7 @@ Truce runs on BSC testnet and has not been audited.
 
 ## What the two sides learn about each other
 
-- **After a settlement:** the amount falls between 12.5% and 87.5% of the way through the overlap. Knowing your own limit and the amount puts a bound on theirs. It does not give you the exact number.
+- **After a settlement:** the amount falls between 12.5% and 87.5% of the way through the overlap. Knowing your own limit and the amount puts bounds on theirs. If you'd have taken $2,300 and got $2,500, their limit was somewhere between $2,528 and $3,900. The arithmetic is in `ceilingBounds` in [`rules.ts`](../packages/sdk/src/rules.ts), and a live round shows you the result. It does not give you the exact number.
 - **After a failed round:** you learn that no ending overlapped. Someone could use the three rounds to probe, moving their limits each time. Three rounds is the cap for this reason.
 - **Fix and finish:** the new price becomes the deal amount, which both sides can open.
 
@@ -50,7 +50,7 @@ None of this replaces an audit.
 
 - `Rival.sol` holds test money only and exists so anyone can try Truce. It is not part of the escrow.
 - It has access to the limits it drew, as any party has to its own, but it has no function that shows them or shares them.
-- The range of each limit is public, in `rangeOf`. A settled round also tells you the client's limit was at least the amount you got.
+- The range of each limit is public, in `rangeOf`. A settled round narrows it further, and the page shows by how much.
 - The wallets that lend you gas have public keys, made from a phrase in [`gas-tap.ts`](../packages/sdk/src/gas-tap.ts). Anyone can empty them. If they run dry, live rounds stop until we top them up, and nothing else is affected.
 - Your own wallet for the round is made in your tab and is gone when you close it.
 

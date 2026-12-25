@@ -46,9 +46,9 @@ Settling with sealed numbers is an old idea. By September 2005, [New York City h
 
 ## Try it without a wallet
 
-[Play a live round](https://truce-escrow.vercel.app/duel). You're the freelancer, and the client is [a contract](contracts/src/Rival.sol) that draws its three limits under encryption. Its code publishes the range each limit falls in. The limits themselves were never in the clear, so nobody knows them, and that includes us.
+[Play a live round](https://truce-escrow.vercel.app/duel). You're the freelancer, and the client is [a contract](contracts/src/Rival.sol) that draws its three limits under encryption. Its code publishes the range each limit falls in, and the page marks that range under your slider. The limits themselves were never in the clear, so nobody knows them, and that includes us.
 
-The page makes a throwaway wallet in your tab, and we lend it the test BNB. From there it is an ordinary Truce deal on BSC testnet: $4,200 of test cUSDC in escrow, your limits encrypted in your browser, and a comparison on chain. Then you can ask for the client's numbers and watch Zama refuse. The whole round takes 30 to 45 seconds. The contract counts how many rounds have been played. That count includes our own test runs.
+The page makes a throwaway wallet in your tab, and we lend it the test BNB. From there it is an ordinary Truce deal on BSC testnet: $4,200 of test cUSDC in escrow, your limits encrypted in your browser, and a comparison on chain. Each step links to its transaction on BscScan. When the round settles, the page shows the closest anyone could get to the client's limit from the amount. Then you can ask for the client's numbers and watch Zama refuse. The whole round takes 30 to 45 seconds. The contract counts how many rounds have been played. That count includes our own test runs.
 
 <img src="docs/images/live-round.jpg" alt="A finished live round: the freelancer's sealed limits, the client's sealed limits, and the settled amount only the player can open" width="100%">
 
@@ -202,7 +202,7 @@ pnpm test
 pnpm typecheck
 ```
 
-39 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 13 SDK tests cover the settlement rules, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
+39 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 14 SDK tests cover the settlement rules, what a settled amount gives away, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
 
 ## Path to mainnet
 

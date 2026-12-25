@@ -42,7 +42,10 @@ export interface ChainGatewayOptions {
   walletClient: WalletClient;
   account: Address;
   contracts: TruceContracts;
+  onReceipt?: ReceiptListener;
 }
+
+export type ReceiptListener = (functionName: string, hash: Hex) => void;
 
 export type SealedKey = Awaited<ReturnType<ZamaSDK["encrypt"]>>;
 
@@ -315,6 +318,7 @@ export class ChainGateway implements TruceGateway {
     const hash = await walletClient.writeContract(request);
     const receipt = await publicClient.waitForTransactionReceipt({ hash });
     if (receipt.status !== "success") throw new Error("The transaction was reverted.");
+    this.options.onReceipt?.(call.functionName, hash);
     return receipt;
   }
 }
