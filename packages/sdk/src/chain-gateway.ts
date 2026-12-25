@@ -48,6 +48,8 @@ export type SealedKey = Awaited<ReturnType<ZamaSDK["encrypt"]>>;
 
 type TruceWrite = ContractFunctionName<typeof truceAbi, "nonpayable">;
 
+const TRANSFER_GAS = 21_000n;
+
 const ZERO_HANDLE = `0x${"0".repeat(64)}`;
 
 const TERMS_ABI = [
@@ -262,6 +264,24 @@ export class ChainGateway implements TruceGateway {
     const ending = Number(clearValues[sealedEnding]);
     await this.write("resolveRound", [BigInt(dealId), ending, decryptionProof]);
     return ENDINGS[ending - 1] ?? null;
+  }
+
+  async returnGas(to: Address): Promise<void> {
+    const { publicClient, walletClient } = this.options;
+    const [balance, gasPrice] = await Promise.all([
+      publicClient.getBalance({ address: this.account }),
+      publicClient.getGasPrice(),
+    ]);
+    const value = balance - TRANSFER_GAS * gasPrice;
+    if (value <= 0n) return;
+    await walletClient.sendTransaction({
+      account: walletClient.account ?? this.account,
+      chain: walletClient.chain,
+      to,
+      value,
+      gas: TRANSFER_GAS,
+      gasPrice,
+    });
   }
 
   private get rival() {

@@ -1,16 +1,16 @@
 import { memoryStorage } from "@zama-fhe/sdk";
 import { node } from "@zama-fhe/sdk/node";
-import { createPublicClient, createWalletClient, type Hex } from "viem";
+import { createWalletClient, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { TruceContracts } from "./chain-gateway";
-import { createFheGateway, rpcTransport } from "./fhe-gateway";
+import { createFheGateway, createReader, rpcTransport } from "./fhe-gateway";
 import { NETWORK } from "./networks";
 
 export const createNodeClients = (privateKey: Hex) => {
   const account = privateKeyToAccount(privateKey);
   return {
     account,
-    publicClient: createPublicClient({ chain: NETWORK, transport: rpcTransport() }),
+    publicClient: createReader(),
     walletClient: createWalletClient({ account, chain: NETWORK, transport: rpcTransport() }),
   };
 };

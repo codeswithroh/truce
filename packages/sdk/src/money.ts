@@ -2,7 +2,7 @@ import { formatUnits, parseUnits } from "viem";
 
 export const USDC_DECIMALS = 6;
 
-const formatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+const formatter = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, trailingZeroDisplay: "stripIfInteger" });
 
 export const toUsdc = (value: string | number): bigint => parseUnits(String(value), USDC_DECIMALS);
 

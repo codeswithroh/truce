@@ -1,3 +1,3 @@
 import { casePath } from "@truce/sdk";
 
-export const SHOWCASE_PATH = casePath(3, "0x28ac4b792430fdb2667578e2c6ea95581a8c7bbce24758b777e27f9e0fcf821f");
+export const SHOWCASE_PATH = casePath(12, "0x1e891f9cd008c342ed8ac89e135d22449d03c890ed4c39ecc946473238eda1e4");

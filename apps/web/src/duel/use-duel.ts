@@ -37,6 +37,11 @@ const FRESH: DuelState = {
 
 const web = () => import("@truce/sdk/web");
 
+const giveGasBack = (duel: Duel) =>
+  web()
+    .then(({ returnDuelGas }) => returnDuelGas(duel))
+    .catch(() => undefined);
+
 export function useDuel() {
   const [state, setState] = useState<DuelState>(FRESH);
   const seat = useRef<Promise<Seat> | null>(null);
@@ -96,12 +101,15 @@ export function useDuel() {
         reveal.current = attempt;
         if (ending === null) {
           reveal.current = null;
-          patch({ phase: round === LAST_ROUND ? "exhausted" : "missed" });
+          if (round < LAST_ROUND) return patch({ phase: "missed" });
+          void giveGasBack(duel);
+          patch({ phase: "exhausted" });
           return;
         }
         patch({ phase: "opening", problem: null });
         const award = await duel.gateway.readAmount(duel.dealId, "award");
         reveal.current = null;
+        void giveGasBack(duel);
         patch({ phase: "settled", result: { ending, award } });
       };
       reveal.current = attempt;

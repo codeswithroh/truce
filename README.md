@@ -10,7 +10,7 @@
 **Escrow for freelance work, with a way to settle a fight without showing your number.**
 
 [![Live app](https://img.shields.io/badge/live-truce--escrow.vercel.app-ff6b3d?style=flat-square)](https://truce-escrow.vercel.app)
-[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0xd134cacfb1bb55769ff4f7254def418c6f8c5c82#code)
+[![BSC testnet](https://img.shields.io/badge/BSC_testnet-verified_contract-9db6ff?style=flat-square)](https://testnet.bscscan.com/address/0x170c325424b83c5e78ba10c3862661bd29b66486#code)
 [![Built with Zama](https://img.shields.io/badge/built_with-Zama_Protocol-f1ebe1?style=flat-square)](https://docs.zama.org)
 [![Checks](https://img.shields.io/github/actions/workflow/status/codeswithroh/truce/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/codeswithroh/truce/actions/workflows/checks.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-0b0a0a?style=flat-square)](LICENSE)
@@ -48,7 +48,9 @@ Settling with sealed numbers is an old idea. By September 2005, [New York City h
 
 [Play a live round](https://truce-escrow.vercel.app/duel). You're the freelancer, and the client is [a contract](contracts/src/Rival.sol) that draws its three limits under encryption. Its code publishes the range each limit falls in. The limits themselves were never in the clear, so nobody knows them, and that includes us.
 
-The page makes a throwaway wallet in your tab, and we lend it the test BNB. From there it is an ordinary Truce deal on BSC testnet: $4,200 of test cUSDC in escrow, your limits encrypted in your browser, and a comparison on chain. Then you can ask for the client's numbers and watch Zama refuse. The contract counts how many rounds have been played. That count includes our own test runs.
+The page makes a throwaway wallet in your tab, and we lend it the test BNB. From there it is an ordinary Truce deal on BSC testnet: $4,200 of test cUSDC in escrow, your limits encrypted in your browser, and a comparison on chain. Then you can ask for the client's numbers and watch Zama refuse. The whole round takes 30 to 45 seconds. The contract counts how many rounds have been played. That count includes our own test runs.
+
+<img src="docs/images/live-round.jpg" alt="A finished live round: the freelancer's sealed limits, the client's sealed limits, and the settled amount only the player can open" width="100%">
 
 ## How it works
 
@@ -129,12 +131,12 @@ A commit and reveal scheme would show both limits at the end. A zero-knowledge p
 
 ## Proof on testnet
 
-The contract runs on BSC testnet at [`0xd134cacfb1bb55769ff4f7254def418c6f8c5c82`](https://testnet.bscscan.com/address/0xd134cacfb1bb55769ff4f7254def418c6f8c5c82) against Zama's test cUSDC.
+The contract runs on BSC testnet at [`0x170c325424b83c5e78ba10c3862661bd29b66486`](https://testnet.bscscan.com/address/0x170c325424b83c5e78ba10c3862661bd29b66486) against Zama's test cUSDC. The client in live rounds is a second contract, at [`0x7b2aa90435165ee3ec3fc6c9adc4be29f955c9b7`](https://testnet.bscscan.com/address/0x7b2aa90435165ee3ec3fc6c9adc4be29f955c9b7).
 
-- **Deal 1** went through a full dispute with three wallets. It ended in fix and finish at $3,271.48. The arbiter's wallet asked to open the amount and was refused. [The front page](https://truce-escrow.vercel.app/#strangers) lets you try the same with a wallet made on the spot.
-- **Deal 2** was played in the browser by one person holding all three wallets. It went through three failed rounds, a ruling with a $25 fee, and an arbiter who opened the case with the key from the contract, in about three minutes.
-- **Deal 3** is [open to look around](https://truce-escrow.vercel.app/app/deal/3?net=testnet#28ac4b792430fdb2667578e2c6ea95581a8c7bbce24758b777e27f9e0fcf821f), no wallet needed. It took two rounds. You can read the job and the notes, because its key is in that link, and you still can't open the amount.
-- Sealing three limits took 10 to 11 seconds and opening a result about 12, measured from a script on testnet.
+- **Deal 11** went through a full dispute with three wallets. It ended in fix and finish at $2,921.48. The arbiter's wallet asked to open the amount and was refused. [The front page](https://truce-escrow.vercel.app/#strangers) lets you try the same with a wallet made on the spot.
+- **Deal 13** was played in the browser by one person holding all three wallets. It went through three failed rounds, a ruling with a $25 fee, and an arbiter who opened the case with the key from the contract, in about three minutes.
+- **Deal 12** is [open to look around](https://truce-escrow.vercel.app/app/deal/12?net=testnet#1e891f9cd008c342ed8ac89e135d22449d03c890ed4c39ecc946473238eda1e4), no wallet needed. It took two rounds. You can read the job and the notes, because its key is in that link, and you still can't open the amount.
+- Sealing three limits took 6 to 7 seconds and opening a result about 15, measured from a script on testnet.
 - The comparison uses 5.76M of the 20M compute units Zama allows per transaction.
 
 ## Run it

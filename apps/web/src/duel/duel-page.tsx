@@ -36,6 +36,12 @@ const WAITING: Partial<Record<DuelPhase, string>> = {
   opening: "Opening your amount",
 };
 
+const COACHING: Partial<Record<DuelPhase, string>> = {
+  sealing: "Your numbers get encrypted before they leave this tab.",
+  comparing: "The contract is comparing six encrypted numbers. Zama’s network decrypts one thing: which ending won, or that none did.",
+  opening: "Only your wallet and the client can open the amount.",
+};
+
 const WATCHED: DuelPhase[] = ["comparing", "settled", "missed", "exhausted", "failed"];
 
 const reveal = {
@@ -174,8 +180,9 @@ export function DuelPage() {
                     {state.problem}
                   </motion.p>
                 ) : (
-                  <motion.p key="waiting" {...reveal} className="leading-snug text-bone/75">
-                    Set the least you&rsquo;d take for each ending. If any of them fits under the client&rsquo;s limit, you have a deal.
+                  <motion.p key={phase} {...reveal} className="leading-snug text-bone/75">
+                    {COACHING[phase] ??
+                      "Set the least you’d take for each ending. If any of them fits under the client’s limit, you have a deal."}
                   </motion.p>
                 )}
               </AnimatePresence>

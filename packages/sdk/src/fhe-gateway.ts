@@ -1,9 +1,9 @@
 import { ZamaSDK, type GenericStorage, type RelayerConfig } from "@zama-fhe/sdk";
 import { bscTestnet as fheNetwork } from "@zama-fhe/sdk/chains";
 import { createConfig } from "@zama-fhe/sdk/viem";
-import { fallback, http, type Address, type PublicClient, type WalletClient } from "viem";
+import { createPublicClient, fallback, http, type Address, type PublicClient, type WalletClient } from "viem";
 import { ChainGateway, type TruceContracts } from "./chain-gateway";
-import { DEPLOYMENT, RPC_URLS } from "./networks";
+import { DEPLOYMENT, NETWORK, RPC_URLS } from "./networks";
 
 export interface FheGatewayOptions {
   account: Address;
@@ -15,6 +15,11 @@ export interface FheGatewayOptions {
 }
 
 export const rpcTransport = () => fallback(RPC_URLS.map((url) => http(url)));
+
+const POLLING_MS = 400;
+
+export const createReader = () =>
+  createPublicClient({ chain: NETWORK, transport: rpcTransport(), pollingInterval: POLLING_MS });
 
 export const createFheGateway = ({ account, publicClient, walletClient, relayer, storage, contracts }: FheGatewayOptions) => {
   const chain = { ...fheNetwork, network: RPC_URLS[0] };

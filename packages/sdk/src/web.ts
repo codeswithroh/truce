@@ -1,7 +1,6 @@
 import { indexedDBStorage, NotEntitledError } from "@zama-fhe/sdk";
 import { web } from "@zama-fhe/sdk/web";
 import {
-  createPublicClient,
   createWalletClient,
   custom,
   type Address,
@@ -12,12 +11,12 @@ import {
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { rivalAbi } from "./abi";
 import { DUEL_BRIEF, OUT_OF_GAS, setUpDuel, takeSeat, type Duel, type DuelStep, type Seat } from "./duel";
-import { DUEL_GAS, TAP_KEYS, TAP_RESERVE, shuffled } from "./gas-tap";
-import { createFheGateway, rpcTransport } from "./fhe-gateway";
+import { DUEL_GAS, TAP_ADDRESSES, TAP_KEYS, TAP_RESERVE, shuffled } from "./gas-tap";
+import { createFheGateway, createReader, rpcTransport } from "./fhe-gateway";
 import { DEPLOYMENT, NETWORK } from "./networks";
 import { readSealedValues } from "./record";
 
-const publicClient = createPublicClient({ chain: NETWORK, transport: rpcTransport() });
+const publicClient = createReader();
 
 const injectedWallet = (provider: EIP1193Provider, account?: Address) =>
   createWalletClient({ account, chain: NETWORK, transport: custom(provider) });
@@ -96,6 +95,8 @@ export const prepareSeat = (): Promise<Seat> => takeSeat(createStrangerGateway()
 
 export const startDuel = (seat: Promise<Seat>, onStep: (step: DuelStep) => void): Promise<Duel> =>
   setUpDuel({ seat, sponsor, onStep });
+
+export const returnDuelGas = ({ gateway }: Duel) => gateway.returnGas(shuffled(TAP_ADDRESSES)[0]!);
 
 export const tryToReadRival = ({ gateway, dealId }: Duel) => refusedOr(gateway.readRivalLimit(dealId));
 
