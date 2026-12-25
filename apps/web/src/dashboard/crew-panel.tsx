@@ -24,7 +24,7 @@ const CAST: { role: PracticeRole; label: string; icon: Icon; tone: string }[] = 
 type Stage = "checking" | "empty" | "sharing";
 
 export function CrewPanel({ keys }: { keys: CrewKeys }) {
-  const { wallets, enterCrew } = useSession();
+  const { wallets, enterCrew, enterGuest, pending } = useSession();
   const addresses = crewAddresses(keys);
   const [stage, setStage] = useState<Stage>("checking");
   const [sender, setSender] = useState<string | null>(null);
@@ -120,6 +120,12 @@ export function CrewPanel({ keys }: { keys: CrewKeys }) {
           </div>
           <p className="mt-6 inline-flex items-center gap-2 text-sm text-bone/55">
             <CircleNotch size={16} weight="bold" className="animate-spin" /> This page moves on when the gas lands.
+          </p>
+          <p className="mt-3 text-bone/70">
+            No test BNB?{" "}
+            <button type="button" disabled={pending === "guest"} onClick={enterGuest} className="underline underline-offset-4 hover:text-bone">
+              {pending === "guest" ? "Lending a guest wallet gas" : "Use one guest wallet and we’ll lend it"}
+            </button>
           </p>
         </>
       ) : (

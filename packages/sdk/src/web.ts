@@ -12,7 +12,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { rivalAbi } from "./abi";
 import type { ReceiptListener } from "./chain-gateway";
 import { DUEL_BRIEF, OUT_OF_GAS, reportSteps, setUpDuel, takeSeat, type Duel, type Seat, type StepListener } from "./duel";
-import { DUEL_GAS, TAP_ADDRESSES, TAP_KEYS, TAP_RESERVE, shuffled } from "./gas-tap";
+import { DUEL_GAS, GUEST_GAS, TAP_ADDRESSES, TAP_KEYS, TAP_RESERVE, shuffled } from "./gas-tap";
 import { createFheGateway, createReader, rpcTransport } from "./fhe-gateway";
 import { DEPLOYMENT, NETWORK } from "./networks";
 import { readSealedValues } from "./record";
@@ -86,14 +86,21 @@ const sponsorFrom = async (tap: Hex, { gateway, secret }: Seat, onStep: StepList
   return dealId;
 };
 
-const sponsorWith = (onStep: StepListener) => async (seat: Seat): Promise<number> => {
+const fromTap = async <Result>(work: (tap: Hex) => Promise<Result>): Promise<Result> => {
   for (const tap of shuffled(TAP_KEYS)) {
     if ((await readGas(privateKeyToAccount(tap).address)) < DUEL_GAS + TAP_RESERVE) continue;
-    const dealId = await sponsorFrom(tap, seat, onStep).catch(() => null);
-    if (dealId !== null) return dealId;
+    const outcome = await work(tap).then(
+      (result) => ({ result }),
+      () => null,
+    );
+    if (outcome) return outcome.result;
   }
   throw new Error(OUT_OF_GAS);
 };
+
+const sponsorWith = (onStep: StepListener) => (seat: Seat): Promise<number> => fromTap((tap) => sponsorFrom(tap, seat, onStep));
+
+export const borrowGas = (to: Address): Promise<void> => fromTap((tap) => sendGas(tap, to, GUEST_GAS));
 
 export const prepareSeat = (onStep: StepListener): Promise<Seat> => takeSeat(createStrangerGateway(reportSteps(onStep)));
 

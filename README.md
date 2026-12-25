@@ -52,6 +52,8 @@ The page makes a throwaway wallet in your tab, and we lend it the test BNB. From
 
 <img src="docs/images/live-round.jpg" alt="A finished live round: the freelancer's sealed limits, the client's sealed limits, and the settled amount only the player can open" width="100%">
 
+You can also run a real deal with somebody else, and neither of you needs a wallet. Pick **Use a guest wallet** on [a new deal](https://truce-escrow.vercel.app/app/new?net=testnet), send the invite link, and they press **Continue without a wallet**. Each browser makes its own test wallet and we lend it the gas.
+
 ## How it works
 
 <img src="docs/images/seal.jpg" alt="A dispute in the Truce dashboard, with three sliders for the client's limits" width="100%">
@@ -150,7 +152,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. Practice mode needs no wallet: you play the client, the freelancer and the arbiter, and can skip time forward. Testnet mode uses real encryption on BSC testnet. Bring a browser wallet, or press **Play all three sides** and the app makes three test wallets in your browser. Send 0.005 tBNB to the first and it shares with the others. The app mints the test USDC for you.
+Open `http://localhost:3000`. Practice mode needs no wallet: you play the client, the freelancer and the arbiter, and can skip time forward. Testnet mode uses real encryption on BSC testnet. Use a guest wallet that borrows its gas, bring a browser wallet, or press **Play all three sides** and the app makes three test wallets in your browser. Send 0.005 tBNB to the first and it shares with the others. The app mints the test USDC for you.
 
 <details>
 <summary>Deploy your own contract and run a dispute from the terminal</summary>
@@ -202,7 +204,7 @@ pnpm test
 pnpm typecheck
 ```
 
-39 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 14 SDK tests cover the settlement rules, what a settled amount gives away, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push.
+39 contract tests cover every state change, each deadline, access to every sealed value and the cost ceiling. One of them takes 64 random walks of 40 steps across three deals, and checks that no money appears or disappears and that every deal can still be ended. 14 SDK tests cover the settlement rules, what a settled amount gives away, the payout arithmetic, deal links and the practice engine. 6 MCP tests run agents through a dispute and check that none is ever shown a limit. All of it runs on every push. A separate [live round](https://github.com/codeswithroh/truce/actions/workflows/live-round.yml) opens the public site twice a week in a clean browser, settles a dispute on testnet and checks that Zama refuses to open the client's limits.
 
 ## Path to mainnet
 
@@ -211,7 +213,7 @@ Truce is on testnet with test money and has not been audited. Before real money 
 1. An outside audit of the contracts.
 2. Point the constructor at mainnet cUSDC. Zama's addresses are already resolved per chain by the contract's config.
 3. Arbiters who have agreed to do the job. Today you name any wallet, and nothing checks that its owner will answer.
-4. A relayer key and gas sponsorship, so a freelancer can join without holding BNB.
+4. A relayer key, and gas sponsorship to replace the test wallets that lend gas today, so a freelancer can join without holding BNB.
 
 There is no admin key, no upgrade path and no platform fee in the contract today.
 

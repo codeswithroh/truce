@@ -11,6 +11,7 @@
     "dev": "pnpm --filter @truce/web dev",
     "deploy:testnet": "tsx scripts/deploy.ts",
     "fund:duels": "tsx scripts/fund-duels.ts",
+    "play:live": "tsx scripts/live-round.ts",
     "walkthrough": "tsx scripts/walkthrough.ts"
   },
   "dependencies": {
@@ -18,9 +19,10 @@
     "viem": "2.58.15"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
+    "playwright-core": "1.56.1",
     "tsx": "^4.20.0",
-    "typescript": "^5.9.0",
-    "@types/node": "^22.0.0"
+    "typescript": "^5.9.0"
   },
   "type": "module"
 }

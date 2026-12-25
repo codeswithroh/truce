@@ -53,6 +53,7 @@ None of this replaces an audit.
 - The range of each limit is public, in `rangeOf`. A settled round narrows it further, and the page shows by how much.
 - The wallets that lend you gas have public keys, made from a phrase in [`gas-tap.ts`](../packages/sdk/src/gas-tap.ts). Anyone can empty them. If they run dry, live rounds stop until we top them up, and nothing else is affected.
 - Your own wallet for the round is made in your tab and is gone when you close it.
+- A **guest wallet** in the app borrows from the same place. Its key stays in your browser's storage so you can come back to the deal. Clear your browser data and the wallet is gone, with your side of the deal. It is for test money only.
 
 ## Known limits
 

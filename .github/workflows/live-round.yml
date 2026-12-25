@@ -1,0 +1,29 @@
+name: Live round
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 5 * * 1,4"
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm play:live
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-round
+          path: live-round.png
+          if-no-files-found: ignore

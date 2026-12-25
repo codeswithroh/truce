@@ -4,6 +4,7 @@ import { privateKeyToAccount } from "viem/accounts";
 const TAPS = 8;
 
 export const DUEL_GAS = parseEther("0.001");
+export const GUEST_GAS = parseEther("0.0006");
 export const TAP_RESERVE = parseEther("0.0001");
 
 export const TAP_KEYS: readonly Hex[] = Array.from({ length: TAPS }, (_, index) =>

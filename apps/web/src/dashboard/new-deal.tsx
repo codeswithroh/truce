@@ -11,6 +11,7 @@ import { crewAddresses } from "@/session/crew";
 import { keepCaseKey } from "@/session/notes";
 import { useSession } from "@/session/session-provider";
 import { useQuery } from "@/session/use-query";
+import { useTopUp } from "./use-top-up";
 
 const DAY = 86_400;
 const POSE = { distance: 2.2, client: 1, freelancer: 0.16, restless: 0.2 };
@@ -29,7 +30,8 @@ type WindowKey = (typeof WINDOWS)[number]["key"];
 const line = "w-full rounded-2xl bg-bone/8 px-5 text-bone placeholder:text-bone/35 transition focus:bg-bone/14 focus:outline-none focus:ring-2 focus:ring-client";
 
 export function NewDeal() {
-  const { gateway, mode, run, pending, playing, crew } = useSession();
+  const { gateway, mode, run, pending, playing, prompts, guest, crew } = useSession();
+  const { adding, topUp } = useTopUp();
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [scope, setScope] = useState("");
@@ -37,7 +39,7 @@ export function NewDeal() {
   const [arbiter, setArbiter] = useState("");
   const [fee, setFee] = useState(25);
   const [days, setDays] = useState<Record<WindowKey, number>>({ workWindow: 14, reviewWindow: 5, fixWindow: 7 });
-  const { data: balance } = useQuery("balance", (source) => source.readBalance(), { enabled: mode === "practice" });
+  const { data: balance } = useQuery("balance", (source) => source.readBalance(), { enabled: mode === "practice" || guest });
 
   const practice = mode === "practice";
   const referee = practice ? PRACTICE_ACCOUNTS.arbiter : playing && crew ? crewAddresses(crew).arbiter : arbiter;
@@ -156,8 +158,13 @@ export function NewDeal() {
           {balance === undefined
             ? "Paid in test cUSDC from your wallet."
             : short
-              ? `You only have ${formatUsdc(balance)}. Add test money at the top.`
+              ? `You only have ${formatUsdc(balance)}. `
               : `You have ${formatUsdc(balance)}.`}
+          {short && (
+            <button type="button" disabled={adding} onClick={topUp} className="underline underline-offset-4 hover:no-underline disabled:opacity-60">
+              {adding ? "Adding 5,000 test cUSDC" : "Add 5,000 test cUSDC"}
+            </button>
+          )}
         </p>
         <DitherSpheres pose={POSE} className="my-6 h-36 rounded-3xl bg-ink" />
         <p className="flex items-start gap-2.5 text-[15px] leading-snug">
@@ -174,7 +181,7 @@ export function NewDeal() {
           tip={ready ? undefined : "Add a job, an amount and an arbiter first"}
           tipSide="top"
         >
-          {pending === "open" ? (practice ? "Opening" : "Encrypting, then check your wallet") : "Fund the deal"}
+          {pending === "open" ? (practice ? "Opening" : prompts ? "Encrypting, then check your wallet" : "Encrypting") : "Fund the deal"}
           {pending !== "open" && <ArrowRight size={18} weight="bold" />}
         </Button>
       </aside>

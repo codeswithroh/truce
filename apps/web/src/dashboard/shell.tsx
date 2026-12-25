@@ -15,7 +15,6 @@ import {
   WarningCircle,
   type Icon,
 } from "@phosphor-icons/react";
-import { toUsdc } from "@truce/sdk";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,9 +27,9 @@ import { useSession, type Mode } from "@/session/session-provider";
 import { SecretAmount } from "./amount";
 import { ConnectPanel } from "./connect-panel";
 import { shortAddress } from "./deal-view";
+import { useTopUp } from "./use-top-up";
 
 const DAY = 86_400;
-const TOP_UP = toUsdc(5000);
 
 const ROLES: { id: PracticeRole; label: string; icon: Icon; tone: string; tip: string }[] = [
   { id: "client", label: "Client", icon: Wallet, tone: "bg-client", tip: "Play the person paying" },
@@ -102,7 +101,8 @@ function ModeSwitch() {
 }
 
 function Purse() {
-  const { gateway, mode, run, pending, disconnect, playing, watching, askForWallet } = useSession();
+  const { adding, topUp } = useTopUp();
+  const { gateway, mode, disconnect, playing, guest, watching, askForWallet } = useSession();
   if (watching) {
     return (
       <Button look="quiet" icon={Wallet} onClick={askForWallet} tip="You’re looking as a stranger. Connect to take part">
@@ -118,15 +118,19 @@ function Purse() {
         <button
           type="button"
           aria-label="Add 5,000 test cUSDC"
-          disabled={pending === "fund"}
-          onClick={() => run("fund", (source) => source.addTestFunds(TOP_UP), "5,000 test cUSDC added.")}
+          disabled={adding}
+          onClick={topUp}
           className="grid h-9 w-9 place-items-center rounded-full transition hover:bg-bone/15 active:scale-90 disabled:animate-pulse"
         >
           <PlusCircle size={22} weight="duotone" />
         </button>
       </Tip>
       {mode === "chain" && (
-        <Tip text={playing ? "Leave the test cast. Its wallets stay in this browser" : `Disconnect ${shortAddress(gateway.account)}`}>
+        <Tip text={playing
+              ? "Leave the test cast. Its wallets stay in this browser"
+              : guest
+                ? `Leave guest ${shortAddress(gateway.account)}. It stays in this browser`
+                : `Disconnect ${shortAddress(gateway.account)}`}>
           <button
             type="button"
             aria-label="Disconnect wallet"

@@ -4,6 +4,7 @@ import { pointsToTestnet, type Address, type TruceGateway } from "@truce/sdk";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createCrew, readCrew, type CrewKeys } from "./crew";
 import { explain } from "./errors";
+import { fuelGuest, openGuest } from "./guest";
 import { ensurePractice, practiceGateway, resetPractice, type PracticeRole } from "./practice";
 import { load, save } from "./storage";
 import { watchWallets, type WalletOption } from "./wallets";
@@ -26,6 +27,9 @@ interface Session {
   wallets: WalletOption[];
   connect(wallet: WalletOption): Promise<void>;
   disconnect(): void;
+  guest: boolean;
+  enterGuest(): Promise<void>;
+  prompts: boolean;
   crew: CrewKeys | null;
   assembleCrew(): void;
   enterCrew(): Promise<void>;
@@ -46,6 +50,7 @@ const SessionContext = createContext<Session | null>(null);
 const POLL_MS = 12_000;
 const NOTICE_MS = 5_500;
 const CREW_SEAT = "crew";
+const GUEST_SEAT = "guest";
 let noticeId = 0;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -56,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<PracticeRole>("client");
   const [practiceReady, setPracticeReady] = useState(false);
   const [chainGateway, setChainGateway] = useState<TruceGateway | null>(null);
+  const [guest, setGuest] = useState(false);
   const [crew, setCrew] = useState<CrewKeys | null>(null);
   const [crewGateways, setCrewGateways] = useState<Record<PracticeRole, TruceGateway> | null>(null);
   const [wallets, setWallets] = useState<WalletOption[]>([]);
@@ -82,6 +88,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { connectWallet, createWebGateway } = await import("@truce/sdk/web");
         const account = await connectWallet(wallet.provider);
         setChainGateway(createWebGateway(wallet.provider, account));
+        setGuest(false);
         save("wallet", wallet.id);
         wallet.provider.on("accountsChanged", ([next]: Address[]) =>
           setChainGateway(next ? createWebGateway(wallet.provider, next) : null),
@@ -95,6 +102,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [notify],
   );
 
+  const enterGuest = useCallback(async () => {
+    setPending("guest");
+    try {
+      await fuelGuest();
+      setChainGateway(await openGuest());
+      setCrewGateways(null);
+      setGuest(true);
+      save("wallet", GUEST_SEAT);
+    } catch (error) {
+      notify("bad", explain(error));
+    } finally {
+      setPending(null);
+    }
+  }, [notify]);
+
   const enterCrew = useCallback(async () => {
     const keys = readCrew();
     if (!keys) return;
@@ -104,6 +126,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       freelancer: createLocalGateway(keys.freelancer),
       arbiter: createLocalGateway(keys.arbiter),
     });
+    setGuest(false);
     save("wallet", CREW_SEAT);
   }, []);
 
@@ -116,6 +139,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const last = load<string | null>("wallet", null);
     setCrew(readCrew());
     if (last === CREW_SEAT) void enterCrew();
+    if (last === GUEST_SEAT) {
+      setGuest(true);
+      void openGuest().then(setChainGateway);
+    }
     const stopWatching = watchWallets((wallet) => {
       setWallets((all) => (all.some(({ id }) => id === wallet.id) ? all : [...all, wallet]));
       if (wallet.id === last && load<Mode>("mode", "practice") === "chain") void connect(wallet);
@@ -162,6 +189,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       setPending(label);
       try {
+        if (guest && mode === "chain") await fuelGuest();
         const result = await work(gateway);
         if (done) notify("good", done);
         refresh();
@@ -173,7 +201,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setPending(null);
       }
     },
-    [gateway, watching, notify, refresh],
+    [gateway, guest, mode, watching, notify, refresh],
   );
 
   const session = useMemo<Session>(
@@ -197,7 +225,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         save("wallet", null);
         setChainGateway(null);
         setCrewGateways(null);
+        setGuest(false);
       },
+      guest,
+      enterGuest,
+      prompts: mode === "chain" && !guest && crewGateways === null,
       crew,
       assembleCrew: () => setCrew(createCrew()),
       enterCrew,
@@ -220,7 +252,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       notices,
       dismiss,
     }),
-    [booted, watching, askingForWallet, mode, role, gateway, wallets, connect, crew, enterCrew, crewGateways, version, pending, run, refresh, notify, notices, dismiss],
+    [booted, watching, askingForWallet, mode, role, gateway, wallets, connect, guest, enterGuest, crew, enterCrew, crewGateways, version, pending, run, refresh, notify, notices, dismiss],
   );
 
   return <SessionContext value={session}>{children}</SessionContext>;

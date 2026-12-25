@@ -26,7 +26,7 @@ const niceStep = (total: number) => {
 };
 
 export function SealForm({ deal, role }: { deal: Deal; role: Extract<Role, "client" | "freelancer"> }) {
-  const { run, pending, mode } = useSession();
+  const { run, pending, mode, prompts } = useSession();
   const { data: pot, error } = useQuery(`deal:${deal.id}:pot:${deal.status}:${deal.round}`, (gateway) =>
     gateway.readAmount(deal.id, "pot"),
   );
@@ -72,7 +72,7 @@ export function SealForm({ deal, role }: { deal: Deal; role: Extract<Role, "clie
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button look={isClient ? "main" : "cool"} icon={LockKey} busy={pending === "seal"} onClick={seal} className="h-13 px-7">
-          {pending === "seal" ? (mode === "chain" ? "Encrypting, then check your wallet" : "Sealing") : "Seal all three"}
+          {pending === "seal" ? (prompts ? "Encrypting, then check your wallet" : mode === "chain" ? "Encrypting" : "Sealing") : "Seal all three"}
         </Button>
         {deal.round > 1 && (
           <Button look="quiet" icon={ClockCounterClockwise} busy={recalling} onClick={recall} tip="Only you can open these" tipSide="top">
