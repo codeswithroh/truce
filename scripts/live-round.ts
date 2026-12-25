@@ -13,13 +13,11 @@ try {
 
   const startedAt = Date.now();
   await page.getByRole("button", { name: "Seal all three" }).click();
-  const outcome = page.getByRole("button", { name: /Play another|Lower my numbers|Try the reveal again/ });
-  await outcome.waitFor({ timeout: ROUND_MS });
-  const seconds = Math.round((Date.now() - startedAt) / 1000);
-
   const client = page.getByRole("region", { name: "The client" });
-  const text = await client.innerText();
-  if (!text.includes("over your limit")) throw new Error(`The round did not settle:\n${text}`);
+  const settled = client.getByText("over your limit");
+  await settled.or(client.getByText(/No overlap|try the reveal again|run out|didn’t answer/)).first().waitFor({ timeout: ROUND_MS });
+  const seconds = Math.round((Date.now() - startedAt) / 1000);
+  if (!(await settled.isVisible())) throw new Error(`The round did not settle:\n${await client.innerText()}`);
 
   await page.getByRole("button", { name: "Try to read their numbers" }).click();
   await page.getByText("Zama refused").waitFor({ timeout: 60_000 });
