@@ -15,7 +15,7 @@
 [![Checks](https://img.shields.io/github/actions/workflow/status/codeswithroh/truce/checks.yml?branch=main&style=flat-square&label=checks)](https://github.com/codeswithroh/truce/actions/workflows/checks.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-0b0a0a?style=flat-square)](LICENSE)
 
-[Play a live round](https://truce-escrow.vercel.app/duel) · [Open the app](https://truce-escrow.vercel.app/app) · [How it works](#how-it-works) · [What stays sealed](#what-stays-sealed) · [Run it](#run-it) · [MCP server](docs/agents.md) · [Security notes](docs/security.md)
+[Watch the demo (1:32)](https://youtu.be/CqKJkyZK20M) · [Play a live round](https://truce-escrow.vercel.app/duel) · [Open the app](https://truce-escrow.vercel.app/app) · [How it works](#how-it-works) · [What stays sealed](#what-stays-sealed) · [Run it](#run-it) · [MCP server](docs/agents.md) · [Security notes](docs/security.md)
 
 </div>
 
